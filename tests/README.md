@@ -1,6 +1,6 @@
 # Tests
 
-`e2e.py` is the end-to-end suite (415 checks on a fresh kit as of 2.12.0; 335 when the plugin folder is a symlink, which skips the real "update now" install). It runs against the local test site in the BDACI dev kit
+`e2e.py` is the end-to-end suite (478 checks on a fresh kit as of 2.13.0; 398 when the plugin folder is a symlink, which skips the real "update now" install). It runs against the local test site in the BDACI dev kit
 (`bdaci-portal-dev-kit.zip`: WordPress on SQLite with seeded members, pages and documents). The site itself is not
 kept in this repository because it is a full WordPress install.
 
@@ -9,7 +9,7 @@ kept in this repository because it is a full WordPress install.
 2. From the kit folder: `php -S localhost:8089 -t wp router.php`
 3. In another terminal, from the kit folder: `S=$PWD python3 /path/to/this/repo/tests/e2e.py`
 
-`router.php`, `wpcli.php` and `test-harness.php` (a must-use plugin that captures mail to `mail.log` and fakes the
+`router.php`, `wpcli.php` and `test-harness.php` (a must-use plugin that captures mail, with headers and attachments such as `invite.ics`, to `mail.log` and fakes the
 Microsoft/Google token endpoints) are copies of the kit's harness files, kept here for reference. Test only: never put
 `test-harness.php` on a real site.
 
@@ -34,3 +34,7 @@ so the updater can be tested offline (option `test_fake_gh`), and keeps WordPres
   several files, typed titles kept), the Activity Log page (tabs, search, fits the phone), "Remember this browser" on the
   code step, saving, using, changing and deleting a saved signature in the document viewer, and My profile ›
   Sign-in & security. Run it after `e2e.py` (which creates the test person): `node v212_qa.js <kit folder> [screenshot folder]`.
+- `v213_qa.js` (32 checks) covers 2.13 meeting invites in Chromium at desktop and phone widths: the invite email (fits a phone,
+  Accept / Maybe / Decline visible, blue-to-green header), the signed-out confirm page and confirmation, the "Who is invited"
+  part of the meeting form (group ticks its role, hand-ticked roles kept, people search) and the admin Invites & replies list.
+  Run it after `e2e.py`: `node v213_qa.js <kit folder> [screenshot folder]`.

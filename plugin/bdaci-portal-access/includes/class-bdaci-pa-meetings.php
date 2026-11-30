@@ -56,6 +56,11 @@ class BDACI_PA_Meetings {
 				package_id bigint(20) unsigned NOT NULL DEFAULT 0,
 				minutes_id bigint(20) unsigned NOT NULL DEFAULT 0,
 				notes text NULL,
+				ical_uid varchar(190) NOT NULL DEFAULT '',
+				ical_seq int(11) NOT NULL DEFAULT 0,
+				invite_roles varchar(64) NOT NULL DEFAULT '',
+				invite_users text NULL,
+				cancelled_at datetime NULL,
 				created_by bigint(20) unsigned NOT NULL DEFAULT 0,
 				created_at datetime NOT NULL,
 				updated_at datetime NOT NULL,
@@ -70,6 +75,7 @@ class BDACI_PA_Meetings {
 				meeting_id bigint(20) unsigned NOT NULL,
 				user_id bigint(20) unsigned NOT NULL,
 				response varchar(16) NOT NULL DEFAULT '',
+				via varchar(16) NOT NULL DEFAULT '',
 				updated_at datetime NOT NULL,
 				PRIMARY KEY  (id),
 				UNIQUE KEY meeting_user (meeting_id,user_id)
@@ -144,7 +150,7 @@ class BDACI_PA_Meetings {
 	 */
 	public static function visible( $m, $user_id ) {
 		$g = self::groups();
-		return BDACI_PA_Access::user_meets( $g[ $m->grp ][2] ?? 'board', $user_id );
+		return BDACI_PA_Access::user_meets( $g[ $m->grp ][2] ?? 'board', $user_id ) || BDACI_PA_Invites::is_invited( $m, $user_id );
 	}
 
 	/**
@@ -193,7 +199,7 @@ class BDACI_PA_Meetings {
 	public static function for_user( $user_id, $when = 'all' ) {
 		$out = array();
 		foreach ( self::all() as $m ) {
-			if ( ! self::visible( $m, $user_id ) ) {
+			if ( ! empty( $m->cancelled_at ) || ! self::visible( $m, $user_id ) ) {
 				continue;
 			}
 			$past = self::is_past( $m );
@@ -298,6 +304,14 @@ class BDACI_PA_Meetings {
 			'notes'      => sanitize_textarea_field( $data['notes'] ?? '' ),
 			'updated_at' => self::now(),
 		);
+		if ( array_key_exists( 'invite_roles', $data ) ) {
+			$roles               = array_values( array_intersect( array_keys( BDACI_PA_Invites::role_choices() ), array_map( 'sanitize_key', (array) $data['invite_roles'] ) ) );
+			$row['invite_roles'] = $roles ? implode( ',', $roles ) : '-';
+		}
+		if ( array_key_exists( 'invite_users', $data ) ) {
+			$ids                 = array_values( array_intersect( array_map( 'absint', (array) $data['invite_users'] ), array_keys( BDACI_PA_Invites::members() ) ) );
+			$row['invite_users'] = implode( ',', array_unique( $ids ) );
+		}
 		if ( $id ) {
 			$wpdb->update( self::table(), $row, array( 'id' => (int) $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			BDACI_PA_Log::add( 'meeting_updated', '', get_current_user_id(), $title . ' ' . $row['starts_at'] );
@@ -319,6 +333,10 @@ class BDACI_PA_Meetings {
 	public static function delete( $id ) {
 		global $wpdb;
 		$m = self::get( $id );
+		if ( $m && empty( $m->cancelled_at ) ) {
+			BDACI_PA_Invites::send_cancellations( $m ); // Take it off everyone's calendar.
+		}
+		BDACI_PA_Invites::delete_for( $id );
 		$wpdb->delete( self::table(), array( 'id' => (int) $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->delete( self::rsvp_table(), array( 'meeting_id' => (int) $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		if ( $m ) {
@@ -357,25 +375,42 @@ class BDACI_PA_Meetings {
 	 * @param int $user_id User.
 	 */
 	public static function handle_rsvp( $user_id ) {
-		global $wpdb;
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Verified in BDACI_PA_Portal::handle().
 		$mid  = isset( $_POST['meeting'] ) ? absint( $_POST['meeting'] ) : 0;
 		$resp = isset( $_POST['response'] ) ? sanitize_key( wp_unslash( $_POST['response'] ) ) : '';
 		// phpcs:enable
 		$m = $mid ? self::get( $mid ) : null;
-		if ( ! $m || ! self::visible( $m, $user_id ) || 'other' === $m->grp || self::is_past( $m ) || ! in_array( $resp, self::RESPONSES, true ) ) {
+		if ( ! $m || ! self::visible( $m, $user_id ) || ( 'other' === $m->grp && ! BDACI_PA_Invites::is_invited( $m, $user_id ) ) || self::is_past( $m ) || ! in_array( $resp, self::RESPONSES, true ) ) {
 			BDACI_PA_Portal::flash( __( 'Your response could not be saved.', 'bdaci-portal-access' ), 'err' );
 			return;
 		}
-		$existing = self::rsvp( $mid, $user_id );
-		if ( $existing ) {
-			$wpdb->update( self::rsvp_table(), array( 'response' => $resp, 'updated_at' => self::now() ), array( 'id' => $existing->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		} else {
-			$wpdb->insert( self::rsvp_table(), array( 'meeting_id' => $mid, 'user_id' => $user_id, 'response' => $resp, 'updated_at' => self::now() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( ! empty( $m->cancelled_at ) ) {
+			BDACI_PA_Portal::flash( __( 'Your response could not be saved.', 'bdaci-portal-access' ), 'err' );
+			return;
 		}
+		self::set_rsvp( $mid, $user_id, $resp, 'portal' );
 		BDACI_PA_Log::add( 'rsvp', wp_get_current_user()->user_email, $user_id, $m->title . ' ' . $m->starts_at . ': ' . $resp );
 		/* translators: 1: response, 2: meeting */
 		BDACI_PA_Portal::flash( sprintf( __( 'Saved: %1$s for %2$s.', 'bdaci-portal-access' ), self::response_label( $resp ), $m->title ) );
+	}
+
+	/**
+	 * Store a response (from the portal or from an invite email).
+	 *
+	 * @param int    $meeting_id Meeting.
+	 * @param int    $user_id    User.
+	 * @param string $resp       attending|regrets|tentative.
+	 * @param string $via        portal|email.
+	 */
+	public static function set_rsvp( $meeting_id, $user_id, $resp, $via ) {
+		global $wpdb;
+		$existing = self::rsvp( $meeting_id, $user_id );
+		$row      = array( 'response' => $resp, 'via' => $via, 'updated_at' => self::now() );
+		if ( $existing ) {
+			$wpdb->update( self::rsvp_table(), $row, array( 'id' => $existing->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		} else {
+			$wpdb->insert( self::rsvp_table(), $row + array( 'meeting_id' => (int) $meeting_id, 'user_id' => (int) $user_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
 	}
 
 	/**

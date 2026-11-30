@@ -387,6 +387,7 @@ class BDACI_PA_Demo {
 			if ( BDACI_PA_Meetings::get( $id ) ) {
 				$wpdb->delete( BDACI_PA_Meetings::table(), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				$wpdb->delete( BDACI_PA_Meetings::rsvp_table(), array( 'meeting_id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				BDACI_PA_Invites::delete_for( $id );
 				++$counts['meetings'];
 			}
 		}
@@ -433,10 +434,10 @@ class BDACI_PA_Demo {
 	 */
 	public static function launch_reset() {
 		global $wpdb;
-		foreach ( array( BDACI_PA_Meetings::rsvp_table(), BDACI_PA_Signoffs::table(), BDACI_PA_Requests::table(), BDACI_PA_Log::table() ) as $t ) {
+		foreach ( array( BDACI_PA_Meetings::rsvp_table(), BDACI_PA_Invites::table(), BDACI_PA_Signoffs::table(), BDACI_PA_Requests::table(), BDACI_PA_Log::table() ) as $t ) {
 			$wpdb->query( "DELETE FROM {$t}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		}
-		BDACI_PA_Log::add( 'launch_reset', '', get_current_user_id(), 'RSVPs, sign-off history, access requests and the activity log were cleared' );
+		BDACI_PA_Log::add( 'launch_reset', '', get_current_user_id(), 'RSVPs, meeting invite records, sign-off history, access requests and the activity log were cleared' );
 	}
 
 	/**

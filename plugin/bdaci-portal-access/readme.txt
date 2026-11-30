@@ -1,7 +1,7 @@
 === BDACI Portal Access ===
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 2.12.0
+Stable tag: 2.13.0
 License: GPLv2 or later
 
 Restricts the BDACI Board & Committee Governance Portal to authorized users.
@@ -26,6 +26,17 @@ Shortcodes:
 See SETUP-GUIDE.md for installation and Microsoft/Google setup.
 
 == Changelog ==
+
+= 2.13.0 =
+* Meeting invites by email, like Outlook. When an admin adds or saves a meeting with "Send invites now" ticked (on by default), each invited person gets a branded HTML email in BDACI's blue-to-green style with a plain-text version: title, date, time with time zone, location or online link, agenda and a link to the meeting's documents in the portal.
+* A calendar invite is attached (invite.ics, METHOD:REQUEST, one stable UID per meeting) so Outlook, Gmail and Apple Mail show their own Accept / Tentative / Decline buttons and add the meeting to the calendar.
+* Accept, Maybe and Decline buttons in the email use signed one-time links that record the answer in the portal without signing in, after one confirm click (so email security scanners cannot answer for people), then show a short confirmation page.
+* Who is invited: by role (Board, Education Committee, Finance Committee) and/or individual people, chosen on the meeting form. Individually invited people also see the meeting on their calendar.
+* Changing the title, date, time, location, link or agenda notes sends an updated invite (same UID, higher SEQUENCE). A new date or time asks everyone to reply again, like Outlook. People taken off the list, a Cancel meeting and deleting an upcoming meeting send a cancellation (METHOD:CANCEL).
+* The meeting page for admins (Invites & replies) lists every invitee as Accepted, Maybe, Declined or No reply, how and when they answered, with Resend invite for each person and Send reminder to non-responders.
+* Invites, updates, reminders, cancellations and email replies are recorded in the Activity Log.
+* Sent with wp_mail, so any SMTP plugin works.
+* QA Testing page and tests cover all of the above.
 
 = 2.12.0 =
 * Remember this browser: after the emailed code, people can tick "Remember this browser" and are not asked for a code there again for 30 days (Settings: Remember a browser for, 0 to 90 days). Signed cookie tied to the person and the browser; it ends when the password changes, access is revoked or they sign out of all devices.

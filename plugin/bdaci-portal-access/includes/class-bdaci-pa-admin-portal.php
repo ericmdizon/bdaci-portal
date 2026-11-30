@@ -221,7 +221,7 @@ class BDACI_PA_Admin_Portal {
 	 * Hooks.
 	 */
 	public static function init() {
-		$actions = array( 'setup_pages', 'section_create', 'section_delete', 'folder_visibility', 'doc_edit', 'meeting_save', 'meeting_delete', 'signoff_admin', 'signoff_export', 'history_export', 'request_decide', 'person_save' );
+		$actions = array( 'setup_pages', 'section_create', 'section_delete', 'folder_visibility', 'doc_edit', 'meeting_save', 'meeting_delete', 'meeting_cancel', 'invite_resend', 'invite_remind', 'signoff_admin', 'signoff_export', 'history_export', 'request_decide', 'person_save' );
 		foreach ( $actions as $a ) {
 			add_action( 'admin_post_bdaci_pa_' . $a, array( __CLASS__, 'handle_' . $a ) );
 		}
@@ -1021,12 +1021,13 @@ class BDACI_PA_Admin_Portal {
 		}
 		$f  = self::form_open( 'meeting_save', 'bdaci_pa_meeting_save', 'class="panel" style="display:grid;gap:14px"' ) . '<input type="hidden" name="id" value="' . (int) ( $m ? $m->id : 0 ) . '">';
 		$f .= '<h2>' . ( $m ? esc_html__( 'Edit meeting', 'bdaci-portal-access' ) : esc_html__( 'Add a meeting', 'bdaci-portal-access' ) ) . '</h2>';
-		$f .= '<div><div class="pick-h"><b>' . esc_html__( 'Group (who is invited)', 'bdaci-portal-access' ) . '</b></div><div class="picks who">' . $groups . '</div></div>';
+		$f .= '<div><div class="pick-h"><b>' . esc_html__( 'Calendar group (colour, and who can see it)', 'bdaci-portal-access' ) . '</b></div><div class="picks who">' . $groups . '</div></div>';
 		$f .= '<div class="field"><label for="mt-title">' . esc_html__( 'Title', 'bdaci-portal-access' ) . '</label><input id="mt-title" name="title" required value="' . esc_attr( $m ? $m->title : '' ) . '" placeholder="' . esc_attr__( 'e.g. Board of Directors Meeting', 'bdaci-portal-access' ) . '"></div>';
 		$f .= '<div class="grid3"><div class="field"><label for="mt-date">' . esc_html__( 'Date', 'bdaci-portal-access' ) . '</label><input type="date" id="mt-date" name="date" required value="' . esc_attr( $m ? substr( $m->starts_at, 0, 10 ) : '' ) . '"></div><div class="field"><label for="mt-start">' . esc_html__( 'Start time', 'bdaci-portal-access' ) . '</label><input type="time" id="mt-start" name="start" required value="' . esc_attr( $m ? substr( $m->starts_at, 11, 5 ) : '18:00' ) . '"></div><div class="field"><label for="mt-end">' . esc_html__( 'End time (optional)', 'bdaci-portal-access' ) . '</label><input type="time" id="mt-end" name="end" value="' . esc_attr( $m && $m->ends_at ? substr( $m->ends_at, 11, 5 ) : '' ) . '"></div></div>';
 		$f .= '<div class="two" style="gap:12px"><div class="field"><label for="mt-loc">' . esc_html__( 'Location', 'bdaci-portal-access' ) . '</label><input id="mt-loc" name="location" value="' . esc_attr( $m ? $m->location : '' ) . '" placeholder="' . esc_attr__( 'BDACI Boardroom, Brockville', 'bdaci-portal-access' ) . '"></div><div class="field"><label for="mt-video">' . esc_html__( 'Microsoft Teams link (optional)', 'bdaci-portal-access' ) . '</label><input id="mt-video" name="video_url" type="url" value="' . esc_attr( $m ? $m->video_url : '' ) . '" placeholder="https://teams.microsoft.com/..."></div></div>';
 		$f .= '<div class="grid3"><div class="field"><label>' . esc_html__( 'Agenda', 'bdaci-portal-access' ) . '</label>' . $doc_sel( 'agenda_id', $m ? $m->agenda_id : 0, 'agenda' ) . '</div><div class="field"><label>' . esc_html__( 'Meeting package', 'bdaci-portal-access' ) . '</label>' . $doc_sel( 'package_id', $m ? $m->package_id : 0, 'package' ) . '</div><div class="field"><label>' . esc_html__( 'Minutes', 'bdaci-portal-access' ) . '</label>' . $doc_sel( 'minutes_id', $m ? $m->minutes_id : 0, 'minutes' ) . '</div></div><p class="small muted" style="margin-top:-6px">' . esc_html__( 'Upload the files on Sections & Uploads first, then pick them here. People only see the documents they are allowed to open.', 'bdaci-portal-access' ) . '</p>';
-		$f .= '<div class="field"><label for="mt-notes">' . esc_html__( 'Notes (optional)', 'bdaci-portal-access' ) . '</label><textarea id="mt-notes" name="notes">' . esc_textarea( $m ? (string) $m->notes : '' ) . '</textarea></div>';
+		$f .= '<div class="field"><label for="mt-notes">' . esc_html__( 'Agenda / notes (optional)', 'bdaci-portal-access' ) . '</label><textarea id="mt-notes" name="notes">' . esc_textarea( $m ? (string) $m->notes : '' ) . '</textarea><span class="small muted">' . esc_html__( 'Shown on the meeting and in the invite email under Agenda.', 'bdaci-portal-access' ) . '</span></div>';
+		$f .= self::invite_fields( $m );
 		$f .= '<div class="row-btns"><button class="btn btn-primary" type="submit">' . ( $m ? esc_html__( 'Save meeting', 'bdaci-portal-access' ) : esc_html__( 'Add meeting', 'bdaci-portal-access' ) ) . '</button>' . ( $m ? '<a class="btn" href="' . esc_url( self::url( 'bdaci-portal-meetings' ) ) . '">' . esc_html__( 'Cancel', 'bdaci-portal-access' ) . '</a>' : '' ) . '</div></form>';
 		echo $f; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
@@ -1038,17 +1039,15 @@ class BDACI_PA_Admin_Portal {
 			}
 			$rows = '';
 			foreach ( $list as $x ) {
-				$counts = array( 'attending' => 0, 'regrets' => 0, 'tentative' => 0 );
-				foreach ( BDACI_PA_Meetings::rsvps( $x->id ) as $r ) {
-					if ( isset( $counts[ $r->response ] ) ) {
-						++$counts[ $r->response ];
-					}
-				}
+				$ic    = BDACI_PA_Invites::counts( $x );
+				$cx    = ! empty( $x->cancelled_at );
+				$reply = $cx ? '<span class="pill pill-err">' . esc_html__( 'Cancelled', 'bdaci-portal-access' ) . '</span>' : esc_html( sprintf( /* translators: 1-4: counts */ __( '%1$d accepted · %2$d maybe · %3$d declined · %4$d no reply', 'bdaci-portal-access' ), $ic['attending'], $ic['tentative'], $ic['regrets'], $ic[''] ) );
 				$g     = BDACI_PA_Meetings::groups()[ $x->grp ];
-				$rows .= '<tr><td class="tabnum"><b>' . esc_html( BDACI_PA_Meetings::fmt_short( $x->starts_at ) ) . '</b><br><span class="muted small">' . esc_html( BDACI_PA_Meetings::fmt_time( $x ) ) . '</span></td><td><b>' . esc_html( $x->title ) . '</b><br><span class="muted small">' . esc_html( $x->location ) . '</span></td><td><span class="pill ' . esc_attr( $g[1] ) . '">' . esc_html( $g[0] ) . '</span></td><td class="small">' . ( 'other' === $x->grp ? '–' : esc_html( sprintf( /* translators: 1: attending, 2: regrets, 3: tentative */ __( '%1$d attending · %2$d regrets · %3$d tentative', 'bdaci-portal-access' ), $counts['attending'], $counts['regrets'], $counts['tentative'] ) ) ) . '</td><td style="white-space:nowrap"><a class="btn btn-sm" href="' . esc_url( self::url( 'bdaci-portal-meetings&edit=' . $x->id ) ) . '">' . esc_html__( 'Edit', 'bdaci-portal-access' ) . '</a> <a class="btn btn-sm" href="' . esc_url( self::url( 'bdaci-portal-meetings&replies=' . $x->id ) ) . '">' . esc_html__( 'Replies', 'bdaci-portal-access' ) . '</a> ' .
-					self::form_open( 'meeting_delete', 'bdaci_pa_meeting_delete_' . $x->id, 'class="inline-form" onsubmit="return confirm(\'' . esc_js( __( 'Delete this meeting and its RSVPs?', 'bdaci-portal-access' ) ) . '\')"' ) . '<input type="hidden" name="id" value="' . (int) $x->id . '"><button class="btn btn-sm">' . esc_html__( 'Delete', 'bdaci-portal-access' ) . '</button></form></td></tr>';
+				$rows .= '<tr><td class="tabnum"><b>' . esc_html( BDACI_PA_Meetings::fmt_short( $x->starts_at ) ) . '</b><br><span class="muted small">' . esc_html( BDACI_PA_Meetings::fmt_time( $x ) ) . '</span></td><td><b>' . esc_html( $x->title ) . '</b><br><span class="muted small">' . esc_html( $x->location ) . '</span></td><td><span class="pill ' . esc_attr( $g[1] ) . '">' . esc_html( $g[0] ) . '</span></td><td class="small">' . $reply . '</td><td style="white-space:nowrap">' . ( $cx ? '' : '<a class="btn btn-sm" href="' . esc_url( self::url( 'bdaci-portal-meetings&edit=' . $x->id ) ) . '">' . esc_html__( 'Edit', 'bdaci-portal-access' ) . '</a> ' ) . '<a class="btn btn-sm" href="' . esc_url( self::url( 'bdaci-portal-meetings&replies=' . $x->id ) ) . '">' . esc_html__( 'Invites & replies', 'bdaci-portal-access' ) . '</a> ' .
+					( ! $cx && 'upcoming' === $when ? self::form_open( 'meeting_cancel', 'bdaci_pa_meeting_cancel_' . $x->id, 'class="inline-form" onsubmit="return confirm(\'' . esc_js( __( 'Cancel this meeting? Everyone invited gets a cancellation email and it leaves their calendar.', 'bdaci-portal-access' ) ) . '\')"' ) . '<input type="hidden" name="id" value="' . (int) $x->id . '"><button class="btn btn-sm">' . esc_html__( 'Cancel meeting', 'bdaci-portal-access' ) . '</button></form> ' : '' ) .
+					self::form_open( 'meeting_delete', 'bdaci_pa_meeting_delete_' . $x->id, 'class="inline-form" onsubmit="return confirm(\'' . esc_js( __( 'Delete this meeting and its replies? If invites were sent for an upcoming meeting, everyone gets a cancellation.', 'bdaci-portal-access' ) ) . '\')"' ) . '<input type="hidden" name="id" value="' . (int) $x->id . '"><button class="btn btn-sm">' . esc_html__( 'Delete', 'bdaci-portal-access' ) . '</button></form></td></tr>';
 			}
-			echo '<section class="panel"><h2>' . esc_html( $label ) . '</h2><div class="tablewrap"><table><thead><tr><th>' . esc_html__( 'Date', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Meeting', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Group', 'bdaci-portal-access' ) . '</th><th>RSVP</th><th></th></tr></thead><tbody>' . ( $rows ? $rows : '<tr><td colspan="5" class="muted">' . esc_html__( 'No meetings.', 'bdaci-portal-access' ) . '</td></tr>' ) . '</tbody></table></div></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<section class="panel"><h2>' . esc_html( $label ) . '</h2><div class="tablewrap"><table><thead><tr><th>' . esc_html__( 'Date', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Meeting', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Group', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Replies', 'bdaci-portal-access' ) . '</th><th></th></tr></thead><tbody>' . ( $rows ? $rows : '<tr><td colspan="5" class="muted">' . esc_html__( 'No meetings.', 'bdaci-portal-access' ) . '</td></tr>' ) . '</tbody></table></div></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		echo '</div></div>';
 	}
@@ -1065,11 +1064,49 @@ class BDACI_PA_Admin_Portal {
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() above.
 		$data['notes'] = isset( $_POST['notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['notes'] ) ) : '';
-		$r             = BDACI_PA_Meetings::save( $data, $id );
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- guard() above.
+		if ( ! empty( $_POST['invite_form'] ) ) {
+			$data['invite_roles'] = self::posted_list( 'invite_roles' );
+			$data['invite_users'] = isset( $_POST['invite_users'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['invite_users'] ) ) : array();
+		}
+		$send = ! empty( $_POST['send_invites'] );
+		// phpcs:enable
+		$before = $id ? BDACI_PA_Meetings::get( $id ) : null;
+		if ( $before && ! empty( $before->cancelled_at ) ) {
+			self::back( self::url( 'bdaci-portal-meetings' ), __( 'This meeting was cancelled and can no longer be changed. Add a new meeting instead.', 'bdaci-portal-access' ), 'error' );
+		}
+		$r = BDACI_PA_Meetings::save( $data, $id );
 		if ( is_wp_error( $r ) ) {
 			self::back( self::url( 'bdaci-portal-meetings' . ( $id ? '&edit=' . $id : '' ) ), $r->get_error_message(), 'error' );
 		}
-		self::back( self::url( 'bdaci-portal-meetings' ), $id ? __( 'Meeting saved.', 'bdaci-portal-access' ) : __( 'Meeting added. It now shows on the calendar for the people invited.', 'bdaci-portal-access' ) );
+		$after = BDACI_PA_Meetings::get( $r );
+		$done  = BDACI_PA_Invites::after_save( $before, $after, $send );
+		$msg   = $id ? __( 'Meeting saved.', 'bdaci-portal-access' ) : __( 'Meeting added. It now shows on the calendar for the people invited.', 'bdaci-portal-access' );
+		$bits  = array();
+		if ( $done[0] ) {
+			/* translators: %d: people */
+			$bits[] = sprintf( _n( 'invite sent to %d person', 'invites sent to %d people', $done[0], 'bdaci-portal-access' ), $done[0] );
+		}
+		if ( $done[1] ) {
+			/* translators: %d: people */
+			$bits[] = sprintf( _n( 'updated invite sent to %d person', 'updated invites sent to %d people', $done[1], 'bdaci-portal-access' ), $done[1] );
+		}
+		if ( $done[2] ) {
+			/* translators: %d: people */
+			$bits[] = sprintf( _n( 'cancellation sent to %d person taken off the list', 'cancellations sent to %d people taken off the list', $done[2], 'bdaci-portal-access' ), $done[2] );
+		}
+		if ( $bits ) {
+			$msg .= ' ' . ucfirst( implode( '; ', $bits ) ) . '.';
+		} elseif ( ! $send ) {
+			$msg .= ' ' . __( 'No invites were sent (Send invites now was off).', 'bdaci-portal-access' );
+		} elseif ( BDACI_PA_Meetings::is_past( $after ) ) {
+			$msg .= ' ' . __( 'No invites were sent because the meeting is in the past.', 'bdaci-portal-access' );
+		} elseif ( $before && BDACI_PA_Invites::any_sent( $after->id ) ) {
+			$msg .= ' ' . __( 'Nothing that people see changed, so no updated invite was sent.', 'bdaci-portal-access' );
+		} elseif ( ! BDACI_PA_Invites::recipients( $after ) ) {
+			$msg .= ' ' . __( 'Nobody is invited yet: tick a role or people under Who is invited.', 'bdaci-portal-access' );
+		}
+		self::back( self::url( 'bdaci-portal-meetings&replies=' . (int) $r ), $msg );
 	}
 
 	/**
@@ -1078,8 +1115,137 @@ class BDACI_PA_Admin_Portal {
 	public static function handle_meeting_delete() {
 		$id = absint( self::posted( 'id' ) );
 		self::guard( 'bdaci_pa_meeting_delete_' . $id );
+		$before = BDACI_PA_Invites::$sent;
 		BDACI_PA_Meetings::delete( $id );
-		self::back( self::url( 'bdaci-portal-meetings' ), __( 'Meeting deleted.', 'bdaci-portal-access' ) );
+		$n = BDACI_PA_Invites::$sent - $before;
+		/* translators: %d: people */
+		self::back( self::url( 'bdaci-portal-meetings' ), __( 'Meeting deleted.', 'bdaci-portal-access' ) . ( $n ? ' ' . sprintf( _n( 'A cancellation was sent to %d person.', 'Cancellations were sent to %d people.', $n, 'bdaci-portal-access' ), $n ) : '' ) );
+	}
+
+	/**
+	 * Cancel a meeting (keeps it in the list, marked Cancelled, and sends cancellations).
+	 */
+	public static function handle_meeting_cancel() {
+		$id = absint( self::posted( 'id' ) );
+		self::guard( 'bdaci_pa_meeting_cancel_' . $id );
+		$m = BDACI_PA_Meetings::get( $id );
+		if ( ! $m || ! empty( $m->cancelled_at ) ) {
+			self::back( self::url( 'bdaci-portal-meetings' ), __( 'That meeting is already cancelled.', 'bdaci-portal-access' ), 'error' );
+		}
+		$n = BDACI_PA_Invites::cancel( $m );
+		/* translators: %d: people */
+		self::back( self::url( 'bdaci-portal-meetings&replies=' . $id ), __( 'Meeting cancelled. It no longer shows on the calendar.', 'bdaci-portal-access' ) . ( $n ? ' ' . sprintf( _n( 'A cancellation was sent to %d person.', 'Cancellations were sent to %d people.', $n, 'bdaci-portal-access' ), $n ) : '' ) );
+	}
+
+	/**
+	 * Resend one person's invite.
+	 */
+	public static function handle_invite_resend() {
+		$id = absint( self::posted( 'id' ) );
+		self::guard( 'bdaci_pa_invite_' . $id );
+		$m   = BDACI_PA_Meetings::get( $id );
+		$uid = absint( self::posted( 'user' ) );
+		$u   = get_userdata( $uid );
+		$ok  = $m && $u && BDACI_PA_Invites::resend( $m, $uid );
+		/* translators: %s: name */
+		self::back( self::url( 'bdaci-portal-meetings&replies=' . $id ), $ok ? sprintf( __( 'Invite sent again to %s.', 'bdaci-portal-access' ), $u->display_name ) : __( 'The invite could not be sent. The person may no longer be invited, or the meeting is over or cancelled.', 'bdaci-portal-access' ), $ok ? 'success' : 'error' );
+	}
+
+	/**
+	 * Remind everyone who has not answered.
+	 */
+	public static function handle_invite_remind() {
+		$id = absint( self::posted( 'id' ) );
+		self::guard( 'bdaci_pa_invite_' . $id );
+		$m = BDACI_PA_Meetings::get( $id );
+		if ( ! $m || ! empty( $m->cancelled_at ) || BDACI_PA_Meetings::is_past( $m ) ) {
+			self::back( self::url( 'bdaci-portal-meetings&replies=' . $id ), __( 'Reminders can only be sent for upcoming meetings.', 'bdaci-portal-access' ), 'error' );
+		}
+		$n = BDACI_PA_Invites::remind( $m );
+		/* translators: %d: people */
+		self::back( self::url( 'bdaci-portal-meetings&replies=' . $id ), $n ? sprintf( _n( 'Reminder sent to %d person who has not replied.', 'Reminders sent to %d people who have not replied.', $n, 'bdaci-portal-access' ), $n ) : __( 'Everyone invited has replied. No reminders were sent.', 'bdaci-portal-access' ) );
+	}
+
+	/**
+	 * "Who is invited" part of the meeting form.
+	 *
+	 * @param object|null $m Meeting being edited.
+	 * @return string
+	 */
+	private static function invite_fields( $m ) {
+		$roles = $m ? BDACI_PA_Invites::roles_of( $m ) : BDACI_PA_Invites::default_roles( 'board' );
+		$users = $m ? BDACI_PA_Invites::users_of( $m ) : array();
+		$sent  = $m && BDACI_PA_Invites::any_sent( $m->id );
+		$h     = '<fieldset class="invite-box" style="border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:10px"><legend style="padding:0 6px;font-weight:700">' . esc_html__( 'Who is invited (email invite with calendar file)', 'bdaci-portal-access' ) . '</legend><input type="hidden" name="invite_form" value="1">';
+		$h    .= '<div class="years" role="group" aria-label="' . esc_attr__( 'Invite by role', 'bdaci-portal-access' ) . '" id="inv-roles" data-touched="' . ( $m ? '1' : '0' ) . '">';
+		foreach ( BDACI_PA_Invites::role_choices() as $k => $l ) {
+			$h .= '<label class="check" style="font-weight:400"><input type="checkbox" name="invite_roles[]" value="' . esc_attr( $k ) . '"' . checked( in_array( $k, $roles, true ), true, false ) . '> ' . esc_html( $l ) . '</label>';
+		}
+		$h      .= '</div>';
+		$members = BDACI_PA_Invites::members();
+		$list    = '';
+		foreach ( $members as $uid => $row ) {
+			$names = array_map(
+				static function ( $k ) {
+					return BDACI_PA_Roles::labels()[ $k ] ?? $k;
+				},
+				$row[1]
+			);
+			$list .= '<label class="check inv-person" style="font-weight:400" data-name="' . esc_attr( strtolower( $row[0]->display_name . ' ' . $row[0]->user_email ) ) . '"><input type="checkbox" name="invite_users[]" value="' . (int) $uid . '"' . checked( in_array( (int) $uid, $users, true ), true, false ) . '> ' . esc_html( $row[0]->display_name ) . ' <span class="muted small">' . esc_html( implode( ', ', $names ) ) . '</span></label>';
+		}
+		$h .= '<details' . ( $users ? ' open' : '' ) . '><summary>' . esc_html__( 'Also invite individual people', 'bdaci-portal-access' ) . ( $users ? ' (' . count( $users ) . ')' : '' ) . '</summary><div style="display:grid;gap:8px;margin-top:10px"><input type="search" class="inv-filter" placeholder="' . esc_attr__( 'Find a person…', 'bdaci-portal-access' ) . '" aria-label="' . esc_attr__( 'Find a person', 'bdaci-portal-access' ) . '"><div class="inv-people" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 14px;max-height:260px;overflow:auto">' . ( $list ? $list : '<span class="muted small">' . esc_html__( 'Nobody on the Authorized Users list yet.', 'bdaci-portal-access' ) . '</span>' ) . '</div></div></details>';
+		$h .= '<label class="check"><input type="checkbox" name="send_invites" value="1" checked> ' . ( $sent ? esc_html__( 'Send invites now (updated invite to everyone if the details changed, new invites to people just added)', 'bdaci-portal-access' ) : esc_html__( 'Send invites now', 'bdaci-portal-access' ) ) . '</label>';
+		$h .= '<span class="small muted">' . esc_html__( 'Each person gets a BDACI email with Accept, Maybe and Decline buttons and a calendar invite that Outlook, Gmail and Apple Mail add to their calendar. Changing the date, time or place sends an updated invite; a new date or time asks everyone to reply again. People taken off the list get a cancellation. Shows on: Calendar, Meetings and the Home page for the people invited.', 'bdaci-portal-access' ) . '</span>';
+		$h .= '</fieldset>';
+		$h .= "<script>(function(){var b=document.getElementById('inv-roles');if(!b)return;var f=b.closest('form'),d={board:['board'],edu:['committee'],fin:['finance'],other:[]};b.addEventListener('change',function(){b.dataset.touched='1';});f.querySelectorAll('input[name=grp]').forEach(function(r){r.addEventListener('change',function(){if(b.dataset.touched==='1')return;b.querySelectorAll('input').forEach(function(c){c.checked=(d[r.value]||[]).indexOf(c.value)>-1;});});});var q=f.querySelector('.inv-filter');if(q)q.addEventListener('input',function(){var v=q.value.toLowerCase();f.querySelectorAll('.inv-person').forEach(function(l){l.style.display=l.dataset.name.indexOf(v)>-1?'':'none';});});})();</script>";
+		return $h;
+	}
+
+	/**
+	 * Invitees and their answers, for the meeting page (admins, and the Secretary read-only).
+	 *
+	 * @param object $m Meeting.
+	 * @return string
+	 */
+	public static function invite_panel( $m ) {
+		$manage = current_user_can( 'bdaci_manage_portal' );
+		$open   = empty( $m->cancelled_at ) && ! BDACI_PA_Meetings::is_past( $m );
+		$st     = BDACI_PA_Invites::status( $m );
+		$c      = BDACI_PA_Invites::counts( $m );
+		$front  = is_admin() ? self::front_field() : '<input type="hidden" name="_bdaci_front" value="1">';
+		$form   = static function ( $action, $fields, $button, $cls = 'btn btn-sm' ) use ( $m, $front ) {
+			$h = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="inline-form"><input type="hidden" name="action" value="bdaci_pa_' . esc_attr( $action ) . '">' . wp_nonce_field( 'bdaci_pa_invite_' . (int) $m->id, '_wpnonce', true, false ) . $front . '<input type="hidden" name="id" value="' . (int) $m->id . '">';
+			foreach ( $fields as $k => $v ) {
+				$h .= '<input type="hidden" name="' . esc_attr( $k ) . '" value="' . esc_attr( $v ) . '">';
+			}
+			return $h . '<button class="' . esc_attr( $cls ) . '">' . esc_html( $button ) . '</button></form>';
+		};
+		$pill = array(
+			'attending' => 'pill-ok',
+			'tentative' => 'pill-warn',
+			'regrets'   => 'pill-err',
+			''          => 'pill-muted',
+		);
+		$rows = '';
+		foreach ( $st as $uid => $s ) {
+			$r     = $s['row'];
+			$sent  = $r && $r->last_sent ? BDACI_PA_Signoffs::fmt( $r->last_sent ) . ( (int) $r->sends > 1 ? ' · ' . sprintf( /* translators: %d: times */ __( '%d emails', 'bdaci-portal-access' ), (int) $r->sends ) : '' ) . ( $r->reminded_at ? ' · ' . __( 'reminded', 'bdaci-portal-access' ) : '' ) : __( 'Not sent', 'bdaci-portal-access' );
+			if ( $r && 'sent' !== $r->status ) {
+				$sent = 'removed' === $r->status ? __( 'Taken off the list (cancellation sent)', 'bdaci-portal-access' ) : __( 'Cancellation sent', 'bdaci-portal-access' );
+			}
+			$via   = 'email' === $s['via'] ? __( 'by email', 'bdaci-portal-access' ) : ( 'portal' === $s['via'] ? __( 'in the portal', 'bdaci-portal-access' ) : '' );
+			$rows .= '<tr data-response="' . esc_attr( $s['response'] ? $s['response'] : 'none' ) . '"><td><span class="who">' . BDACI_PA_Profile::avatar( $uid, 'av-sm' ) . '<span><b>' . esc_html( $s['user']->display_name ) . '</b><br><span class="muted small">' . esc_html( $s['user']->user_email ) . '</span></span></span></td><td><span class="pill ' . esc_attr( $pill[ $s['response'] ] ?? 'pill-muted' ) . '">' . esc_html( BDACI_PA_Invites::label( $s['response'] ) ) . '</span>' . ( $s['at'] ? '<br><span class="muted small tabnum">' . esc_html( BDACI_PA_Signoffs::fmt( $s['at'] ) . ( $via ? ' · ' . $via : '' ) ) . '</span>' : '' ) . '</td><td class="small tabnum">' . esc_html( $sent ) . '</td><td>' . ( $manage && $open && isset( BDACI_PA_Invites::recipients( $m )[ $uid ] ) ? $form( 'invite_resend', array( 'user' => $uid ), $r && $r->first_sent ? __( 'Resend invite', 'bdaci-portal-access' ) : __( 'Send invite', 'bdaci-portal-access' ) ) : '' ) . '</td></tr>';
+		}
+		$sum  = sprintf( /* translators: 1-4: counts */ __( '%1$d accepted · %2$d maybe · %3$d declined · %4$d no reply', 'bdaci-portal-access' ), $c['attending'], $c['tentative'], $c['regrets'], $c[''] );
+		$h    = '<div class="panel-h" style="margin-top:18px"><h3>' . esc_html__( 'Invites & replies', 'bdaci-portal-access' ) . '</h3><span class="small muted tabnum">' . esc_html( $sum ) . '</span></div>';
+		if ( ! empty( $m->cancelled_at ) ) {
+			$h .= '<p class="notice-bar err" role="status">' . esc_html( sprintf( /* translators: %s: date */ __( 'Cancelled %s. Everyone with an invite was sent a cancellation.', 'bdaci-portal-access' ), BDACI_PA_Signoffs::fmt( $m->cancelled_at ) ) ) . '</p>';
+		}
+		if ( $manage && $open ) {
+			$h .= '<div class="row-btns" style="margin:8px 0 12px">' . $form( 'invite_remind', array(), sprintf( /* translators: %d: people */ __( 'Send reminder to non-responders (%d)', 'bdaci-portal-access' ), $c[''] ), 'btn btn-sm btn-primary' ) . '</div>';
+		}
+		$h .= $rows ? '<div class="tablewrap"><table class="invite-table"><thead><tr><th>' . esc_html__( 'Person', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Response', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Invite email', 'bdaci-portal-access' ) . '</th><th></th></tr></thead><tbody>' . $rows . '</tbody></table></div>' : '<p class="muted small">' . esc_html__( 'Nobody is invited yet. Edit the meeting and tick a role or people under Who is invited.', 'bdaci-portal-access' ) . '</p>';
+		return $h;
 	}
 
 	/* ---------------------------------------------------------------------

@@ -16,7 +16,7 @@ global $wpdb;
 // phpcs:disable WordPress.DB.DirectDatabaseQuery
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bdaci_pa_members" );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bdaci_pa_log" );
-foreach ( array( 'meetings', 'rsvps', 'requests', 'signoff_events', 'qa_log' ) as $bdaci_pa_t ) {
+foreach ( array( 'meetings', 'rsvps', 'invites', 'requests', 'signoff_events', 'qa_log' ) as $bdaci_pa_t ) {
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bdaci_pa_{$bdaci_pa_t}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 }
 foreach ( array( '_bdaci_hidden', '_bdaci_screen', '_bdaci_menu', '_bdaci_section', '_bdaci_sections', '_bdaci_doc_date', '_bdaci_doc_changes' ) as $bdaci_pa_k ) {

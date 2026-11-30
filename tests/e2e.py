@@ -831,6 +831,129 @@ t=json.loads(up(['Board-Minutes_Nov-2026.pdf'],{'title':'My Own Title'})); check
 t=json.loads(up(['Agenda_Jan-2027.pdf','Finance-Report_2026-11-30.pdf'],{'titles[]':['January Agenda','']}))
 check('several files: each gets its own title (blank ones from the file name, dates kept)', t==['January Agenda','Finance Report 2026-11-30'], t)
 
+# ======================= v2.13 meeting invites by email =======================
+def mails():
+    return [json.loads(l) for l in open(WP+'/wp-content/mail.log')]
+def new_mails(n0):
+    return mails()[n0:]
+def fresh(email, pw):
+    ses=requests.Session(); r=login_pw(ses,email,pw); ses.post(L,data={'code':last_code(email),'bdaci_step':'code','_bdaci_nonce':nonce(r.text,'code')}); return ses
+def ics(m): return (m.get('files') or {}).get('invite.ics') or (m.get('files') or {}).get('cancel.ics') or ''
+def notice(t): return ' '.join(re.findall(r'class="notice-bar[^"]*"[^>]*>([^<]*)', t))
+sbi=fresh('board@example.org','BoardPass!2345xyz'); sfi=fresh('fin@example.org','FinPass!2345xyz')
+fin_id=int(php('echo get_user_by("email","fin@example.org")->ID;').strip()); bea_id=int(php('echo get_user_by("email","board@example.org")->ID;').strip())
+board_people=json.loads(php('$m=(object)["grp"=>"board","invite_roles"=>"board","invite_users"=>""]; echo wp_json_encode(array_values(array_map(function($u){return $u->user_email;}, BDACI_PA_Invites::recipients($m))));').strip().splitlines()[-1])
+check('board members found for invites', 'board@example.org' in board_people and 'fin@example.org' not in board_people, board_people)
+di=(datetime.date.today()+datetime.timedelta(days=9)).isoformat()
+h=s4.get(P+'/?manage=meetings').text
+check('meeting form has Who is invited, roles, people and Send invites now (on)', 'Who is invited' in h and 'name="invite_roles[]" value="board" checked' in h and 'name="invite_roles[]" value="committee"' in h and 'name="invite_roles[]" value="finance"' in h and 'name="invite_users[]" value="%d"'%fin_id in h and re.search(r'name="send_invites" value="1" checked', h) is not None)
+n=fnonce(h,'bdaci_pa_meeting_save')
+base={'action':'bdaci_pa_meeting_save','_wpnonce':n,'_bdaci_front':'1','grp':'board','title':'E2E Invite Meeting','date':di,'start':'18:00','end':'20:00','location':'BDACI Boardroom, Brockville','video_url':'https://teams.microsoft.com/l/e2e','notes':'1. Welcome\n2. Budget; 2027','invite_form':'1','invite_roles[]':['board'],'invite_users[]':[str(fin_id)],'send_invites':'1'}
+n0=len(mails()); r=s4.post(AP,data=base)
+imid=int(php('global $wpdb; echo $wpdb->get_var("SELECT id FROM {$wpdb->prefix}bdaci_pa_meetings WHERE title=\'E2E Invite Meeting\' ORDER BY id DESC");').strip())
+sent=new_mails(n0); base['id']=str(imid)
+check('saving sends one invite per person (board + Fin individually)', sorted(m['to'] for m in sent)==sorted(board_people+['fin@example.org']), [m['to'] for m in sent])
+check('admin is told how many invites went out and lands on the meeting page', ('Invites sent to %d people'%(len(board_people)+1)) in notice(r.text) and 'Invites &amp; replies' in r.text and 'replies=%d'%imid in r.url, (notice(r.text), r.url))
+bm=[m for m in sent if m['to']=='board@example.org'][0]
+check('subject reads like Outlook', bm['subject'].startswith('Invitation: E2E Invite Meeting @ ') and '6:00 PM' in bm['subject'], bm['subject'])
+check('HTML email with BDACI blue-to-green header', 'Content-Type: text/html; charset=UTF-8' in bm['headers'] and 'linear-gradient(90deg,#0093CC,#7AC143)' in bm['message'] and 'logo-full.png' in bm['message'])
+check('email shows title, date, time with time zone, place, online link, agenda', all(x in bm['message'] for x in ['E2E Invite Meeting','6:00 pm – 8:00 pm UTC','BDACI Boardroom, Brockville','https://teams.microsoft.com/l/e2e','Join the video call','Budget; 2027']), re.findall(r'Time</td><td[^>]*>([^<]*)', bm['message']))
+check('email links to the meeting documents in the portal', ('ev=%d'%imid) in bm['message'] and 'Open the meeting documents in the portal' in bm['message'])
+check('email has Accept, Maybe and Decline buttons with signed links', len(re.findall(r'\?bdaci_invite=\d+\.[amd]\.\d+\.[a-f0-9]{32}', bm['message']))==3 and all('>%s</a>'%x in bm['message'] for x in ['Accept','Maybe','Decline']))
+check('Reply-To is the organizer', any(h_.startswith('Reply-To: BDACI <') for h_ in bm['headers']), bm['headers'])
+I=ics(bm); U=re.search(r'UID:(\S+)', I)
+check('calendar invite attached: METHOD:REQUEST, UID, SEQUENCE:0, times in UTC', 'METHOD:REQUEST' in I and U and 'SEQUENCE:0' in I and ('DTSTART:'+di.replace('-','')+'T180000Z') in I and ('DTEND:'+di.replace('-','')+'T200000Z') in I, I[:400])
+check('calendar invite: organizer, attendee with RSVP, location, agenda escaped', 'ORGANIZER;CN="BDACI":mailto:' in I and 'mailto:board@example.org' in I.replace('\r\n ','') and 'RSVP=TRUE' in I.replace('\r\n ','') and 'LOCATION:BDACI Boardroom\\, Brockville' in I and 'Budget\; 2027' in I.replace('\r\n ',''))
+check('calendar file uses CRLF and folds lines at 75 octets', '\r\n' in I and all(len(x.encode())<=75 for x in I.split('\r\n')))
+uid0=U.group(1) if U else ''
+check('every invite for this meeting has the same UID', all(('UID:'+uid0) in ics(m) for m in sent))
+check('Education member was not invited', all(m['to']!='cal@example.org' for m in sent))
+mime=php('require_once ABSPATH.WPINC."/PHPMailer/PHPMailer.php"; require_once ABSPATH.WPINC."/PHPMailer/Exception.php"; $m=BDACI_PA_Meetings::get(%d); $u=get_userdata(%d); $rows=BDACI_PA_Invites::rows($m->id); $mail=BDACI_PA_Invites::compose($m,$u,"invite",$rows[$u->ID]); $p=new PHPMailer\\PHPMailer\\PHPMailer(true); $p->setFrom("portal@example.org"); $p->addAddress($u->user_email); $p->Subject=$mail["subject"]; $p->isHTML(true); $p->Body=$mail["html"]; $r=new ReflectionProperty("BDACI_PA_Invites","sending"); $r->setAccessible(true); $r->setValue(null,["ics"=>$mail["ics"],"method"=>"REQUEST","text"=>$mail["text"]]); BDACI_PA_Invites::phpmailer($p); $p->preSend(); echo $p->getSentMIMEMessage();'%(imid,bea_id))
+check('real mail (PHPMailer): plain text + HTML + text/calendar;method=REQUEST + invite.ics attachment', 'multipart/alternative' in mime and 'Content-Type: text/plain' in mime and 'Content-Type: text/html' in mime and 'Content-Type: text/calendar; method=REQUEST' in mime and 'filename=invite.ics' in mime)
+txt=php('$m=BDACI_PA_Meetings::get(%d); $u=get_userdata(%d); $rows=BDACI_PA_Invites::rows($m->id); echo BDACI_PA_Invites::compose($m,$u,"invite",$rows[$u->ID])["text"];'%(imid,bea_id))
+check('plain-text version has the details and the three reply links', 'E2E INVITE MEETING' in txt and 'Time: 6:00 pm – 8:00 pm UTC' in txt and 'Location: BDACI Boardroom, Brockville' in txt and len(re.findall(r'(Accept|Maybe|Decline): http\S+bdaci_invite=',txt))==3, txt[:300])
+r=sfi.get(P+'/calendar/?cal='+di[:7]); check('individually invited Finance member sees the Board meeting on the calendar', 'E2E Invite Meeting' in r.text)
+# email buttons
+links=dict((a, u.replace('&amp;','&').replace('&#038;','&')) for u,a in re.findall(r'href="([^"]*\?bdaci_invite=\d+\.([amd])\.\d+\.[a-f0-9]{32})"', bm['message']))
+anon=requests.Session()
+r=anon.get(links['a']); check('Accept link opens a confirm page without sign-in (scanners cannot answer)', r.status_code==200 and 'Confirm: Accept' in r.text and 'E2E Invite Meeting' in r.text and not php('echo BDACI_PA_Meetings::rsvp(%d,%d) ? "x":"";'%(imid,bea_id)).strip())
+check('confirm page is not indexed or cached', 'noindex' in r.text and 'no-cache' in r.headers.get('Cache-Control','') )
+r=anon.post(links['a'],data={'bdaci_invite_go':'1'}); check('confirming records Accepted and shows a confirmation', 'your reply is recorded' in r.text and 'Your reply: Accepted' in r.text)
+check('answer stored in the portal, marked as by email', php('$r=BDACI_PA_Meetings::rsvp(%d,%d); echo $r->response,"|",$r->via;'%(imid,bea_id)).strip()=='attending|email')
+r=anon.post(links['a'],data={'bdaci_invite_go':'1'}); check('each link works once', 'already used' in r.text and 'Your recorded reply: Accepted' in r.text)
+r=anon.post(links['d'],data={'bdaci_invite_go':'1'}); check('Decline link changes the answer', 'Your reply: Declined' in r.text and php('echo BDACI_PA_Meetings::rsvp(%d,%d)->response;'%(imid,bea_id)).strip()=='regrets')
+r=anon.get(links['m'][:-4]+'0000'); check('tampered link refused', r.status_code==403 and 'does not work' in r.text)
+r=anon.get(B+'/?bdaci_invite=../../etc'); check('junk token refused', r.status_code==403)
+check('email answer in the Activity Log', 'invite_response' in php('echo wp_json_encode(wp_list_pluck(BDACI_PA_Log::latest(5),"event"));'))
+# admin view
+r=s4.get(P+'/?manage=meetings&replies=%d'%imid)
+check('admin meeting page lists each invitee with Accepted/Maybe/Declined/No reply', 'Invites &amp; replies' in r.text and 'Declined' in r.text and 'No reply' in r.text and 'by email' in r.text and r.text.count('data-response=')==len(board_people)+1)
+check('Resend invite and Send reminder to non-responders buttons', 'Resend invite' in r.text and 'Send reminder to non-responders (%d)'%len(board_people) in r.text)
+check('meetings list shows reply counts', ('1 declined · %d no reply'%len(board_people)) in s4.get(P+'/?manage=meetings').text)
+r=sbi.get(P+'/calendar/?cal=%s&ev=%d'%(di[:7],imid)); check('members do not see the invite list', 'Send reminder' not in r.text and 'Resend invite' not in r.text)
+ni=fnonce(r.text,'bdaci_pa_invite_remind'); r2=sbi.post(AP,data={'action':'bdaci_pa_invite_remind','_wpnonce':'x','id':imid}); check('member cannot send reminders', r2.status_code==403)
+h=s4.get(P+'/?manage=meetings&replies=%d'%imid).text
+n0=len(mails()); r=s4.post(AP,data={'action':'bdaci_pa_invite_remind','_wpnonce':fnonce(h,'bdaci_pa_invite_remind'),'_bdaci_front':'1','id':imid}); rm=new_mails(n0)
+check('reminder goes only to people who have not replied', sorted(m['to'] for m in rm)==sorted([e for e in board_people if e!='board@example.org']+['fin@example.org']) and all(m['subject'].startswith('Reminder, please reply: E2E Invite Meeting') for m in rm), [m['to'] for m in rm])
+check('reminder notice', 'Reminders sent to %d people'%len(rm) in notice(r.text), notice(r.text))
+h=s4.get(P+'/?manage=meetings&replies=%d'%imid).text
+n0=len(mails()); r=s4.post(AP,data={'action':'bdaci_pa_invite_resend','_wpnonce':fnonce(h,'bdaci_pa_invite_resend'),'_bdaci_front':'1','id':imid,'user':fin_id}); rs=new_mails(n0)
+check('Resend invite sends one invite again', [m['to'] for m in rs]==['fin@example.org'] and rs[0]['subject'].startswith('Invitation:') and 'SEQUENCE:0' in ics(rs[0]) and 'Invite sent again to Fin Member' in notice(r.text), (notice(r.text), [m['subject'] for m in rs]))
+check('send count recorded', php('echo BDACI_PA_Invites::rows(%d)[%d]->sends;'%(imid,fin_id)).strip()=='3')
+# saves
+n0=len(mails()); r=s4.post(AP,data=base); check('saving with no visible change sends nothing', not new_mails(n0) and 'Nothing that people see changed' in notice(r.text), notice(r.text))
+d=dict(base); d['location']='Brockville Library, Room 2'; n0=len(mails()); r=s4.post(AP,data=d); up1=new_mails(n0)
+check('changing the place sends an updated invite to everyone', len(up1)==len(board_people)+1 and all(m['subject'].startswith('Updated invitation: E2E Invite Meeting') for m in up1) and 'Updated invites sent to' in notice(r.text), (len(up1), notice(r.text)))
+I1=ics([m for m in up1 if m['to']=='board@example.org'][0])
+check('updated invite: same UID, SEQUENCE 1, new place', ('UID:'+uid0) in I1 and 'SEQUENCE:1' in I1 and 'Brockville Library' in I1)
+check('a new place keeps answers', php('echo BDACI_PA_Meetings::rsvp(%d,%d)->response;'%(imid,bea_id)).strip()=='regrets')
+d['start']='17:30'; n0=len(mails()); r=s4.post(AP,data=d); up2=new_mails(n0); I2=ics([m for m in up2 if m['to']=='board@example.org'][0])
+check('changing the time sends SEQUENCE 2 with the new time', 'SEQUENCE:2' in I2 and ('DTSTART:'+di.replace('-','')+'T173000Z') in I2 and ('UID:'+uid0) in I2)
+check('a new time asks everyone to reply again (like Outlook)', not php('echo BDACI_PA_Meetings::rsvp(%d,%d) ? "x":"";'%(imid,bea_id)).strip())
+r=anon.get(links['m']); check('buttons in an out-of-date email say the invite was updated', 'This invite was updated' in r.text)
+nl=dict((a, u.replace('&amp;','&').replace('&#038;','&')) for u,a in re.findall(r'href="([^"]*\?bdaci_invite=\d+\.([amd])\.\d+\.[a-f0-9]{32})"', [m for m in up2 if m['to']=='board@example.org'][0]['message']))
+r=anon.post(nl['m'],data={'bdaci_invite_go':'1'}); check('buttons in the newest email work', 'Your reply: Maybe' in r.text)
+d['invite_users[]']=[]; n0=len(mails()); r=s4.post(AP,data=d); rv=new_mails(n0)
+check('taking a person off the list sends them a cancellation', [m['to'] for m in rv]==['fin@example.org'] and rv[0]['subject'].startswith('Cancelled for you:') and 'METHOD:CANCEL' in ics(rv[0]) and 'STATUS:CANCELLED' in ics(rv[0]) and ('UID:'+uid0) in ics(rv[0]), [m['subject'] for m in rv])
+r=sfi.get(P+'/calendar/?cal='+di[:7]); check('removed Finance member no longer sees the Board meeting', 'E2E Invite Meeting' not in r.text)
+d['title']='E2E Invite Meeting (moved)'; d.pop('send_invites'); n0=len(mails()); r=s4.post(AP,data=d)
+check('"Send invites now" off: saved, nothing sent', not new_mails(n0) and 'No invites were sent' in notice(r.text), notice(r.text))
+d['send_invites']='1'; d['title']='E2E Invite Meeting'; s4.post(AP,data=d)
+# portal RSVP still works and is marked
+r=sbi.get(P+'/'); r=portal_post(sbi, sbi.get(P+'/calendar/?cal=%s&ev=%d'%(di[:7],imid)).text, 'rsvp', {'meeting':imid,'response':'attending'})
+check('portal RSVP shows as Accepted, in the portal', php('$r=BDACI_PA_Meetings::rsvp(%d,%d); echo $r->response,"|",$r->via;'%(imid,bea_id)).strip()=='attending|portal' and 'in the portal' in s4.get(P+'/?manage=meetings&replies=%d'%imid).text)
+# cancel
+h=s4.get(P+'/?manage=meetings').text; n0=len(mails())
+r=s4.post(AP,data={'action':'bdaci_pa_meeting_cancel','_wpnonce':fnonce(h,'bdaci_pa_meeting_cancel'),'_bdaci_front':'1','id':imid}); cx=new_mails(n0)
+check('Cancel meeting sends METHOD:CANCEL to everyone invited', len(cx)==len(board_people) and all(m['subject'].startswith('Cancelled: E2E Invite Meeting') and 'METHOD:CANCEL' in ics(m) and ('UID:'+uid0) in ics(m) for m in cx) and 'cancel.ics' in cx[0]['files'], [m['subject'] for m in cx])
+check('cancellation has a higher SEQUENCE', 'SEQUENCE:4' in ics(cx[0]) or 'SEQUENCE:5' in ics(cx[0]), re.findall(r'SEQUENCE:\d+', ics(cx[0])))
+check('cancelled email has no reply buttons', 'bdaci_invite=' not in cx[0]['message'] and 'cancelled' in cx[0]['message'])
+check('cancel notice', 'Meeting cancelled' in notice(r.text) and 'Cancellations were sent to %d people'%len(board_people) in notice(r.text), notice(r.text))
+r=sbi.get(P+'/calendar/?cal='+di[:7]); check('cancelled meeting leaves the calendar', 'E2E Invite Meeting' not in r.text)
+r=anon.get(nl['a']); check('reply links after cancelling say so', 'was cancelled' in r.text)
+h=s4.get(P+'/?manage=meetings').text; check('admin list marks it Cancelled', 'Cancelled</span>' in h)
+r=s4.post(AP,data=d); check('a cancelled meeting cannot be edited', 'can no longer be changed' in notice(r.text), notice(r.text))
+# delete an upcoming invited meeting
+d=dict(base); d['id']='0'; d['title']='E2E Delete Me'; d['invite_users[]']=[]; s4.post(AP,data=d)
+did=int(php('global $wpdb; echo $wpdb->get_var("SELECT id FROM {$wpdb->prefix}bdaci_pa_meetings WHERE title=\'E2E Delete Me\'");').strip())
+h=s4.get(P+'/?manage=meetings').text; n0=len(mails())
+r=s4.post(AP,data={'action':'bdaci_pa_meeting_delete','_wpnonce':re.search(r'name="action" value="bdaci_pa_meeting_delete">.{0,40}name="_wpnonce" value="([^"]+)"[^<]*<input[^>]*>(?:<input[^>]*>)?<input type="hidden" name="id" value="%d"'%did, h, re.S).group(1),'_bdaci_front':'1','id':did}); dl=new_mails(n0)
+check('deleting an upcoming meeting sends cancellations', len(dl)==len(board_people) and all('METHOD:CANCEL' in ics(m) for m in dl) and 'Cancellations were sent' in notice(r.text), notice(r.text))
+check('invite rows removed with the meeting', php('echo count(BDACI_PA_Invites::rows(%d));'%did).strip()=='0')
+ev=php('global $wpdb; echo wp_json_encode($wpdb->get_col("SELECT DISTINCT event FROM {$wpdb->prefix}bdaci_pa_log WHERE event LIKE \'invite_%\' OR event=\'meeting_cancelled\'"));')
+check('Activity Log records invites sent, updates, reminders, resends, cancellations and replies', all(x in ev for x in ['invite_sent','invite_updated','invite_reminded','invite_resent','invite_cancelled','invite_response','meeting_cancelled']), ev)
+r=s4.get(P+'/?manage=log&t=meetings'); check('Activity Log page shows invites under Meetings', 'Meeting invite sent' in r.text and 'Replied to a meeting invite by email' in r.text)
+# revoked person: links stop working
+d=dict(base); d['id']='0'; d['title']='E2E Revoke Check'; d['invite_users[]']=[str(fin_id)]; n0=len(mails()); s4.post(AP,data=d)
+fm=[m for m in new_mails(n0) if m['to']=='fin@example.org'][0]; fl=re.search(r'href="([^"]*\?bdaci_invite=\d+\.a\.\d+\.[a-f0-9]{32})"', fm['message']).group(1).replace('&#038;','&')
+php('$r=BDACI_PA_Members::get_by_email("fin@example.org"); BDACI_PA_Members::update($r->id,["status"=>"revoked"]);')
+r=anon.post(fl,data={'bdaci_invite_go':'1'}); check('revoked person cannot answer from an old email', r.status_code==403)
+php('$r=BDACI_PA_Members::get_by_email("fin@example.org"); BDACI_PA_Members::update($r->id,["status"=>"active"]);')
+r=anon.get(fl); check('restored person can answer again', 'Confirm: Accept' in r.text)
+php('global $wpdb; foreach($wpdb->get_col("SELECT id FROM {$wpdb->prefix}bdaci_pa_meetings WHERE title LIKE \'E2E %\'") as $i){ $wpdb->delete(BDACI_PA_Meetings::table(),["id"=>$i]); $wpdb->delete(BDACI_PA_Meetings::rsvp_table(),["meeting_id"=>$i]); BDACI_PA_Invites::delete_for($i);}')
+h=s4.get(B+'/wp-admin/admin.php?page=bdaci-portal-qa').text
+check('QA Testing page has the invite scenarios', all(x in h for x in ['INV-01','INV-05','INV-10']))
+
 # ======================= v2.10 updates from GitHub =======================
 BN='bdaci-portal-access/bdaci-portal-access.php'
 def ghlog(): 
