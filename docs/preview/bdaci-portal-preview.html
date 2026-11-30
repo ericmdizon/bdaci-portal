@@ -490,6 +490,22 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
 .list li .grow { min-width: 0; }
 .list li .grow .small { overflow-wrap: anywhere; }
 .sig-err { color: var(--danger); font-weight: 700; }
+.sig-saved-box { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; padding: 6px 14px; min-height: 60px; display: flex; align-items: center; max-width: 420px; }
+.sig-saved-box .sig-img { height: 56px; max-width: 260px; }
+.sig-save { font-weight: 400 !important; }
+.btn-dangertext { color: var(--danger); }
+.log-filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; gap: 12px; align-items: end; }
+.log-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.log-tabs button { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: .88rem; background: var(--surface); cursor: pointer; font-weight: 600; }
+.log-tabs button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.log-tabs .tabnum { opacity: .75; }
+.ev-key { display: block; font-size: .76rem; opacity: .65; font-family: ui-monospace, Menlo, monospace; }
+.log-table td { vertical-align: top; }
+.where-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.qtitle { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.qtitle input { flex: 1; min-width: 0; min-height: 38px; border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; background: var(--surface); }
+.queue li { flex-wrap: wrap; }
+@media (max-width: 782px) { .log-filters { grid-template-columns: minmax(0, 1fr); } .log-table .ip { display: none; } }
 .signask { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; background: var(--surface-2); }
 @media (max-width: 720px) { .viewer { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; } .vw-tools .lbl { display: none; } .vw-tools [data-vw="expand"] { display: none; } .vw-page { padding: 24px 20px; min-height: 0; } .vw-body { padding: 10px 6px; } .vw-sign { max-height: 65%; } }
 @media (max-width: 1100px) { .grid-dash { grid-template-columns: minmax(0, 1fr); } }
@@ -581,7 +597,7 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
     rsvp: { m3: null, m2: null, m1: null },
     orient: { read: {}, signed: null },
     qa: { read: {}, signed: null },
-    govFolder: "bylaws", queue: [], uploaded: [], hidden: { strategic: true }, finReq: null, upSec: ["agenda"], upWho: ["board"], newSec: false, nsName: "", nsMenu: "board", nsWho: ["board"], histFilter: "all", minutesYear: "2026", eduYear: "2026",
+    govFolder: "bylaws", trusted: null, savedSig: null, logRoles: {}, logType: "all", logQ: "", logFrom: "", logTo: "", upTitle: "", upTitleEdited: false, queue: [], uploaded: [], hidden: { strategic: true }, finReq: null, upSec: ["agenda"], upWho: ["board"], newSec: false, nsName: "", nsMenu: "board", nsWho: ["board"], histFilter: "all", minutesYear: "2026", eduYear: "2026",
     calMonth: [2026, 11], miniMonth: [2026, 10],
     audit: [
       { name: "Robert McKinnon", section: "Quality Assurance 2026", when: "2026-11-04 09:12" },
@@ -605,6 +621,8 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
   function fmtShort(d) { return MON[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(); }
   function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
   function nowStamp() { var d = new Date(); function p(n) { return String(n).padStart(2, "0"); } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
+  function plusDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return MONTHS[d.getMonth()].slice(0, 3) + " " + d.getDate() + ", " + d.getFullYear(); }
+  function niceTitle(name) { var t = String(name || "").replace(/\.[a-z0-9]{1,5}$/i, "").replace(/_/g, " "); t = t.replace(/(\D)-|-(\D)/g, function (m, a, b) { return (a || "") + " " + (b || ""); }).replace(/(\D)-|-(\D)/g, function (m, a, b) { return (a || "") + " " + (b || ""); }); return t.replace(/\s+/g, " ").trim(); }
   var canBoard = function () { return state.role !== "committee"; };
   var canEdu = function () { return state.role !== "board"; };
   var canFin = function () { return state.role !== "committee"; };
@@ -734,6 +752,7 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
       form = '<form class="signin-card" id="f-code" novalidate><img class="signin-logo" src="' + LOGO_FULL + '" alt="Brockville and District Association for Community Involvement"><h1>Check your email</h1><p class="muted">We sent a 6-digit code to <b>m.ellison@example.org</b>. It expires in 10 minutes.</p>' +
         '<div class="field"><label for="code">Verification code</label><input id="code" class="code-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div>' +
         '<p id="code-err" class="small" style="color:var(--danger)" hidden>Enter the 6 digits from the email.</p>' +
+        '<label class="check" style="font-weight:400"><input type="checkbox" id="trust" checked> Remember this browser for 30 days so I\'m not asked for a code</label><p class="small muted" style="margin:-8px 0 0 32px">Untick this on a shared or public computer.</p>' +
         '<button class="btn btn-primary" type="submit">Verify and sign in</button>' +
         '<p class="small muted">Didn\'t get it? <button type="button" class="linkbtn" data-toast="A new code has been sent.">Send a new code</button> · <button type="button" class="linkbtn" id="restart">Start over</button></p>' +
         '<p class="note">Preview: type any 6 digits.</p></form>';
@@ -772,7 +791,8 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
     s += '<h4>Board</h4>' + a("board", "Leadership") + a("governance", "Governance &amp; Core Documents") + a("orientation", "New Director Orientation", orientBadge) + a("qa", "Quality Assurance", qaBadge) + sideCustom("board");
     s += '<h4>Committees</h4>' + a("education", '<span style="display:inline-flex;gap:8px;align-items:center"><span class="dot" style="background:var(--cat-edu)"></span>Education Committee</span>', canEdu() ? "" : (state.eduReq && state.eduReq.status === "pending" ? '<span class="pill pill-warn">Requested</span>' : '<span class="lock">Members only</span>')) +
       a("finance", '<span style="display:inline-flex;gap:8px;align-items:center"><span class="dot" style="background:var(--cat-fin)"></span>Finance Committee</span>', canFin() ? "" : (state.finReq ? '<span class="pill pill-warn">Requested</span>' : '<span class="lock">Members only</span>')) + sideCustom("committees");
-    if (isAdmin()) s += '<h4>Portal admin</h4>' + a("admin-users", "Authorized Users") + a("admin-audit", "Sign-off Audit Trail") + a("admin-docs", "Sections &amp; Uploads");
+    if (isAdmin()) s += '<h4>Portal admin</h4>' + a("admin-users", "Authorized Users") + a("admin-audit", "Sign-off Audit Trail") + a("admin-docs", "Sections &amp; Uploads") + a("admin-log", "Activity Log");
+    else if (canLog()) s += '<h4>Records</h4>' + a("admin-log", "Activity Log");
     s += '<div class="side-foot"><img src="' + LOGO_BADGE + '" alt=""><span>Celebrating 70 years of community involvement</span></div>';
     return s + '</nav>';
   }
@@ -1010,7 +1030,22 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
     var details = '<section class="panel"><h2>Contact details</h2><div class="two" style="gap:14px"><div class="field"><label for="pf-email">Email (used to sign in)</label><input id="pf-email" value="' + esc(me[0].toLowerCase().replace(/[^a-z ]/g, "").split(" ").join(".")) + '@example.org" disabled></div><div class="field"><label for="pf-phone">Phone (optional)</label><input id="pf-phone" placeholder="(613) 555-0100"></div></div><label class="small" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="pf-showphone"> Show my phone number to other portal users</label><p class="small muted" style="margin-top:6px">To change your sign-in email, contact the portal administrator.</p></section>';
     return shell("profile", head("My profile", "Choose how you appear to other board and committee members.") +
       '<section class="panel"><h2>Profile picture</h2>' + cur + '</section>' +
-      '<section class="panel"><div class="panel-h"><h2>Or pick a preset picture</h2><span class="small muted">' + list.length + ' of ' + PRESETS.length + ' shown</span></div>' + filters + grid + '</section>' + details);
+      '<section class="panel"><div class="panel-h"><h2>Or pick a preset picture</h2><span class="small muted">' + list.length + ' of ' + PRESETS.length + ' shown</span></div>' + filters + grid + '</section>' + details +
+      '<div class="two">' + securityPanel() + savedSigPanel() + '</div>');
+  }
+  function securityPanel() {
+    var t = state.trusted;
+    return '<section class="panel" id="pf-security"><h2>Sign-in &amp; security</h2>' +
+      (t ? '<p><span class="pill pill-ok">Remembered</span> This browser will not ask for an emailed code until <b>' + t.until + '</b>.</p><ul class="list small" style="margin-top:10px"><li><div class="grow"><b>This browser</b><span class="muted">Remembered ' + esc(t.since) + ' · until ' + t.until + '</span></div></li><li><div class="grow"><b>iPhone (Safari)</b><span class="muted">Remembered Nov 12, 2026 · until Dec 12, 2026</span></div></li></ul>'
+         : '<p class="muted">This browser is not remembered. Tick "Remember this browser" after the emailed code to skip the code here for 30 days.</p>') +
+      '<div class="row-btns" style="margin-top:12px">' + (t ? '<button type="button" class="btn btn-sm" id="pf-forget">Forget this browser</button>' : '') + '<button type="button" class="btn btn-sm btn-primary" id="pf-everywhere">Sign out of all devices</button></div>' +
+      '<p class="small muted" style="margin-top:10px">Use this if you signed in on a shared computer or lost a phone. Changing your password does the same for remembered browsers.</p></section>';
+  }
+  function savedSigPanel() {
+    var sg = state.savedSig;
+    return '<section class="panel" id="pf-signature"><h2>My saved signature</h2>' + (sg
+      ? '<div class="sig-saved-box">' + sigHtml(sg, "") + '</div><p class="small muted" style="margin:8px 0 10px">Saved ' + esc(sg.savedAt) + '. Only you can see and use it. Every sign-off is still recorded in the audit trail.</p><button type="button" class="btn btn-sm" id="pf-sigdel">Delete saved signature</button>'
+      : '<p class="muted">No saved signature yet. When you sign off on a document, tick "Save this signature for next time" and it will be ready to use.</p>') + '</section>';
   }
 
   /* ---------- Help ---------- */
@@ -1040,7 +1075,7 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
   function viewAdminUsers() {
     var pill = { Active: "pill-ok", Pending: "pill-warn", Revoked: "pill-muted" };
     var rows = USERS.map(function (u) {
-      var act = u[3] === "Pending" ? '<button class="btn btn-sm btn-primary" data-toast="Approved. Chris Patel can now sign in.">Approve</button> <button class="btn btn-sm" data-toast="Request rejected.">Reject</button>' : u[3] === "Active" ? '<button class="btn btn-sm" data-toast="Access revoked and signed out everywhere.">Revoke</button>' : '<button class="btn btn-sm" data-toast="Access restored.">Restore</button>';
+      var act = u[3] === "Pending" ? '<button class="btn btn-sm btn-primary" data-toast="Approved. Chris Patel can now sign in.">Approve</button> <button class="btn btn-sm" data-toast="Request rejected.">Reject</button>' : u[3] === "Active" ? '<button class="btn btn-sm" data-toast="Access revoked and signed out everywhere.">Revoke</button> <button class="btn btn-sm" data-toast="' + esc(u[0]) + ' is signed out on every device and will need an emailed code on each browser next time.">Sign out of all devices</button>' : '<button class="btn btn-sm" data-toast="Access restored.">Restore</button>';
       return '<tr><td><span class="who">' + avatar(u[0], "av-sm") + '<span><b>' + esc(u[0]) + '</b><br><span class="muted small">' + esc(u[1]) + '</span></span></span></td><td>' + u[2] + '</td><td><span class="pill ' + pill[u[3]] + '">' + u[3] + '</span></td><td class="tabnum small">' + u[4] + '</td><td style="white-space:nowrap">' + act + '</td></tr>';
     }).join("");
     var r = state.eduReq, reqPanel = "";
@@ -1151,9 +1186,13 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
   };
   var SIGNPAD = {};
   function sigFields() {
-    return '<fieldset class="sig" data-sig><legend>Your signature</legend><div class="sig-tabs" role="group" aria-label="How to sign"><button type="button" class="btn btn-sm" data-sigmode="typed" aria-pressed="true">Type</button><button type="button" class="btn btn-sm" data-sigmode="drawn" aria-pressed="false">Draw</button></div>' +
-      '<div data-sigpane="typed"><label class="small">Your name as it will appear (you can change it)<span class="sig-namerow"><input type="text" class="sig-name" autocomplete="off" value="' + esc(ME[state.role][0]) + '"><button type="button" class="btn btn-sm sig-reset" hidden>Use my name</button></span></label><div class="sig-typed sig-preview" aria-hidden="true">' + esc(ME[state.role][0]) + '</div><p class="small muted" style="margin:4px 0 0">Your name is shown as a signature. Change it above, or choose Draw to sign by hand instead.</p></div>' +
+    var sv = state.savedSig, start = sv ? "saved" : "typed";
+    function tab(m, l) { return '<button type="button" class="btn btn-sm" data-sigmode="' + m + '" aria-pressed="' + (m === start) + '">' + l + '</button>'; }
+    return '<fieldset class="sig" data-sig><legend>Your signature</legend><div class="sig-tabs" role="group" aria-label="How to sign">' + (sv ? tab("saved", "My saved signature") : "") + tab("typed", "Type") + tab("drawn", "Draw") + '</div>' +
+      (sv ? '<div data-sigpane="saved"><div class="sig-saved-box">' + sigHtml(sv, "") + '</div><p class="small muted" style="margin:0">Saved ' + esc(sv.savedAt) + '. Ready to use: just press Sign off.</p><div class="row-btns"><button type="button" class="btn btn-sm" data-sigchange>Change</button><button type="button" class="btn btn-sm btn-dangertext" data-sigforget>Delete saved signature</button></div></div>' : "") +
+      '<div data-sigpane="typed"' + (sv ? " hidden" : "") + '><label class="small">Your name as it will appear (you can change it)<span class="sig-namerow"><input type="text" class="sig-name" autocomplete="off" value="' + esc(ME[state.role][0]) + '"><button type="button" class="btn btn-sm sig-reset" hidden>Use my name</button></span></label><div class="sig-typed sig-preview" aria-hidden="true">' + esc(ME[state.role][0]) + '</div><p class="small muted" style="margin:4px 0 0">Your name is shown as a signature. Change it above, or choose Draw to sign by hand instead.</p></div>' +
       '<div data-sigpane="drawn" hidden><canvas class="sig-pad" aria-label="Signature box. Draw with your mouse, finger or pen."></canvas><div class="row-btns" style="align-items:center"><span class="small muted">Sign with your mouse, finger or pen.</span><button type="button" class="btn btn-sm" data-sigclear>Clear</button></div></div>' +
+      '<label class="check sig-save"' + (sv ? " hidden" : "") + '><input type="checkbox" class="sig-savebox"> <span>' + (sv ? "Replace my saved signature with this one" : "Save this signature for next time") + '</span></label>' +
       '<p class="small muted" style="margin:0">Signing as ' + esc(ME[state.role][0]) + ' · ' + nowStamp() + '. The date, time and your signature are recorded in the audit trail.</p></fieldset>';
   }
   function sigHtml(sg, cls) {
@@ -1164,10 +1203,14 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
   function initSigs(root) {
     (root || document).querySelectorAll("[data-sig]").forEach(function (box) {
       if (box.getAttribute("data-ready")) return; box.setAttribute("data-ready", "1");
-      var st = { how: "typed", img: "", drawn: false }; box._sig = st;
+      var st = { how: box.querySelector('[data-sigpane="saved"]') ? "saved" : "typed", img: "", drawn: false }; box._sig = st;
+      var svl = box.querySelector(".sig-save");
+      function setMode(m) { st.how = m; box.querySelectorAll("[data-sigmode]").forEach(function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-sigmode") === m ? "true" : "false"); }); box.querySelectorAll("[data-sigpane]").forEach(function (p) { p.hidden = p.getAttribute("data-sigpane") !== m; }); if (svl) svl.hidden = m === "saved"; if (m === "drawn") size(); var er = box.querySelector(".sig-err"); if (er) er.remove(); }
+      var chg = box.querySelector("[data-sigchange]"); if (chg) chg.addEventListener("click", function () { setMode("typed"); box.querySelector(".sig-name").focus(); });
+      var fg = box.querySelector("[data-sigforget]"); if (fg) fg.addEventListener("click", function () { state.savedSig = null; box.querySelectorAll('[data-sigmode="saved"],[data-sigpane="saved"]').forEach(function (x) { x.remove(); }); if (svl) svl.querySelector("span").textContent = "Save this signature for next time"; setMode("typed"); toast("Saved signature deleted. Signatures you already gave stay in the audit trail."); });
       var cv = box.querySelector("canvas"), ctx = cv.getContext("2d"), down = false;
       function size() { if (st.drawn) return; var r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; if (!r.width) return; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#13315c"; }
-      box.querySelectorAll("[data-sigmode]").forEach(function (b) { b.addEventListener("click", function () { st.how = b.getAttribute("data-sigmode"); box.querySelectorAll("[data-sigmode]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); box.querySelectorAll("[data-sigpane]").forEach(function (p) { p.hidden = p.getAttribute("data-sigpane") !== st.how; }); if (st.how === "drawn") size(); var er = box.querySelector(".sig-err"); if (er) er.remove(); }); });
+      box.querySelectorAll("[data-sigmode]").forEach(function (b) { b.addEventListener("click", function () { setMode(b.getAttribute("data-sigmode")); }); });
       var nm = box.querySelector(".sig-name"), pv = box.querySelector(".sig-preview");
       var rs = box.querySelector(".sig-reset"), mine = ME[state.role][0]; function sync() { pv.textContent = nm.value; rs.hidden = nm.value.trim() === mine; } nm.addEventListener("input", function () { sync(); var e = box.querySelector(".sig-err"); if (e) e.remove(); }); rs.addEventListener("click", function () { nm.value = mine; sync(); nm.focus(); });
       function pos(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
@@ -1181,10 +1224,13 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
   function readSig(root) {
     var box = root && root.querySelector("[data-sig]"); if (!box) return null;
     var st = box._sig, nm = box.querySelector(".sig-name").value.trim();
+    if (st.how === "saved" && state.savedSig) { var c = JSON.parse(JSON.stringify(state.savedSig)); c.saved = true; return c; }
     var ok = st.how === "drawn" ? !!st.img : nm.length >= 2;
     var er = box.querySelector(".sig-err"); if (er) er.remove();
     if (!ok) { var m = document.createElement("p"); m.className = "small sig-err"; m.setAttribute("role", "alert"); m.textContent = st.how === "drawn" ? "Draw your signature in the box, or switch to Type." : "Type your full name as your signature."; box.appendChild(m); return null; }
-    return st.how === "drawn" ? { how: "drawn", img: st.img, name: ME[state.role][0] } : { how: "typed", name: nm };
+    var out = st.how === "drawn" ? { how: "drawn", img: st.img, name: ME[state.role][0] } : { how: "typed", name: nm };
+    var sb = box.querySelector(".sig-savebox"); if (sb && sb.checked) { state.savedSig = { how: out.how, img: out.img, name: out.name, savedAt: nowStamp() }; setTimeout(function () { toast("Signature saved for next time."); }, 1600); }
+    return out;
   }
   new MutationObserver(function () { initSigs(document.getElementById("app")); }).observe(document.getElementById("app"), { childList: true });
 
@@ -1311,7 +1357,7 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
   function queueList() {
     if (!state.queue.length) return "";
     return '<div><p class="eyebrow" style="margin-bottom:6px">Ready to upload (' + state.queue.length + ')</p><ul class="list queue">' + state.queue.map(function (f, i) {
-      return '<li>' + thumb(f.name) + '<div class="grow"><b>' + esc(f.name) + '</b><span class="muted small">' + fmtSize(f.size) + (f.pasted ? " · pasted" : "") + '</span></div><button type="button" class="btn btn-sm" data-unqueue="' + i + '" aria-label="Remove ' + esc(f.name) + '">Remove</button></li>';
+      return '<li>' + thumb(f.name) + '<div class="grow"><b>' + esc(f.name) + '</b><span class="muted small">' + fmtSize(f.size) + (f.pasted ? " · pasted" : "") + '</span>' + (state.queue.length > 1 ? '<label class="qtitle"><span class="small muted">Title</span><input data-qtitle="' + i + '" value="' + esc(f.title) + '" aria-label="Title for ' + esc(f.name) + '"></label>' : '') + '</div><button type="button" class="btn btn-sm" data-unqueue="' + i + '" aria-label="Remove ' + esc(f.name) + '">Remove</button></li>';
     }).join("") + '</ul></div>';
   }
   function addFiles(list, pasted) {
@@ -1321,7 +1367,8 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
       if (OK_EXT.indexOf(ext) === -1 && !/^image\/(png|jpeg)$/.test(f.type)) { skipped.push(f.name || "file"); return; }
       if (f.size > 50 * 1048576) { skipped.push(f.name + " (over 50 MB)"); return; }
       var name = f.name && f.name !== "image.png" ? f.name : "Pasted image " + nowStamp().replace(":", "-") + ".png";
-      state.queue.push({ name: name, size: f.size, pasted: !!pasted });
+      var first = !state.queue.length && state.upTitleEdited && state.upTitle.trim();
+      state.queue.push({ name: name, size: f.size, pasted: !!pasted, title: first ? state.upTitle : niceTitle(name), edited: !!first });
       added++;
     });
     if (route() === "admin-docs") render(true);
@@ -1525,6 +1572,7 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
     var form = '<form class="panel" id="f-up" style="display:grid;gap:16px"><h2>Upload a document</h2><p class="muted small" style="margin-top:-8px">Files uploaded here are private. They only open for signed-in people who are allowed to see them.</p>' +
       '<div class="dropzone' + (dragOver ? " over" : "") + '" id="dropzone" tabindex="0" role="button" aria-describedby="dz-help"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3l5 5h-3v6h-4V8H7zM5 18h14v2H5z"/></svg><b>Drag files here, or paste them</b><span id="dz-help" class="muted small">Copy a file and press <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>⌘</kbd>+<kbd>V</kbd> on a Mac) anywhere on this page, or <span class="linkbtn">browse your computer</span>. PDF, Word, Excel, PowerPoint, JPG or PNG, up to 50 MB each.</span><input id="u-file" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png" hidden></div>' +
       queueList() +
+      '<div class="field"><label for="up-title">Title</label><input id="up-title"' + (state.queue.length > 1 ? ' disabled placeholder="Each file has its own title above" value=""' : ' placeholder="e.g. Board Meeting Agenda – January 2027" value="' + esc(state.queue.length === 1 ? state.queue[0].title : state.upTitle) + '"') + '><span class="small muted">Filled in from the file name when you add a file (you can change it). With several files, each one gets its own title in the list above.</span></div>' +
       '<div class="field" style="max-width:280px"><label for="up-date">Document date</label><input type="date" id="up-date" value="' + TODAY.getFullYear() + '-' + String(TODAY.getMonth() + 1).padStart(2, "0") + '-' + String(TODAY.getDate()).padStart(2, "0") + '"><span class="small muted">Today unless you change it, e.g. to the meeting date. The upload time is recorded automatically.</span></div>' +
       '<div role="group" aria-labelledby="sec-h"><div class="pick-h"><b id="sec-h">Section</b><span class="small muted">Pick one or more. The file appears in each one.</span></div>' + secPicks + newSecForm + '</div>' +
       '<div role="group" aria-labelledby="who-h"><div class="pick-h"><b id="who-h">Who can open it</b><span class="small muted">Pick one or more. Portal Admins can always open everything.</span></div><div class="picks who">' + whoPicks + '</div><p class="picksum">' + whoSum + '</p></div>' + showsPanel() +
@@ -1550,7 +1598,7 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
       if (d !== lastDay) { body += (lastDay ? "</ul>" : "") + '<p class="hist-day">' + dayLabel(d) + '</p><ul class="tl">'; lastDay = d; }
       var tags = h.secs.map(function (s) { var x = secById(s); if (!x) return ""; return '<span class="tag c-' + x.c + '">' + (x.grp === "Meetings" ? "Meetings – " : "") + x.label + '</span>'; }).join("") +
         h.who.map(function (w) { return '<span class="tag lock">' + ico("lock", 11) + ' ' + whoById(w).label + '</span>'; }).join("");
-      body += '<li' + (h.isNew ? ' class="new"' : "") + '>' + thumb(h.name) + '<div class="grow"><b>' + esc(h.name) + '</b>' + (h.isNew ? ' <span class="pill pill-ok">New</span>' : "") + '<div class="tags">' + tags + '</div><div class="by">' + avatar(h.by) + '<span>Uploaded by <b style="color:var(--fg)">' + esc(h.by) + '</b> at <span class="tabnum">' + fmtTime(h.when.slice(11)) + '</span> · ' + fmtSize(h.size) + '</span></div>' + docEditor(h) + '</div></li>';
+      body += '<li' + (h.isNew ? ' class="new"' : "") + '>' + thumb(h.name) + '<div class="grow"><b>' + esc(h.title || h.name) + '</b>' + (h.title && h.title !== h.name ? ' <span class="small muted">' + esc(h.name) + '</span>' : '') + (h.isNew ? ' <span class="pill pill-ok">New</span>' : "") + '<div class="tags">' + tags + '</div><div class="by">' + avatar(h.by) + '<span>Uploaded by <b style="color:var(--fg)">' + esc(h.by) + '</b> at <span class="tabnum">' + fmtTime(h.when.slice(11)) + '</span> · ' + fmtSize(h.size) + '</span></div>' + docEditor(h) + '</div></li>';
     });
     if (body) body += "</ul>"; else body = '<p class="muted small">Nothing uploaded in this area yet.</p>';
     var hist = '<section class="panel"><div class="panel-h"><h2>Upload history</h2><button class="btn btn-sm" data-toast="In the live portal this downloads the upload history as a CSV.">Export</button></div>' + stats + filters + body + '</section>';
@@ -1568,12 +1616,61 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
       '<div class="row-btns"><button type="button" class="btn btn-primary btn-sm" data-hsave="' + i + '">Save changes</button></div></div></details>';
   }
 
+  /* ---------- Activity Log ---------- */
+  var LOGTYPES = [["all", "All"], ["signin", "Sign-ins"], ["security", "Security alerts"], ["docs", "Documents"], ["signoffs", "Sign-offs"], ["people", "People & access"], ["meetings", "Meetings"], ["admin", "Settings & system"]];
+  var LOG = [
+    ["2026-11-19 09:42", "signin", "Signed in on a remembered browser (no code needed)", "code_skipped_trusted", "Margaret Ellison", "m.ellison@example.org", "password", "142.116.20.8"],
+    ["2026-11-19 09:15", "docs", "Document uploaded", "document_uploaded", "Portal Admin", "office@bdaci.com", "Board Minutes Nov 2026 (board)", "142.116.20.31"],
+    ["2026-11-19 08:58", "signoffs", "Signed off on a document", "document_signed", "James Whitfield", "j.whitfield@example.org", "Board Code of Conduct 2027 · saved signature", "99.240.11.2"],
+    ["2026-11-18 21:07", "security", "Wrong email or password", "login_failed", "", "unknown@example.com", "password", "185.22.4.90"],
+    ["2026-11-18 21:06", "security", "Wrong email or password", "login_failed", "", "unknown@example.com", "password", "185.22.4.90"],
+    ["2026-11-18 16:31", "signin", "Browser remembered", "device_trusted", "Sophie Lalonde", "s.lalonde@example.org", "Chrome on Windows, 30 days", "24.57.140.3"],
+    ["2026-11-18 16:30", "signin", "Emailed code sent", "code_sent", "Sophie Lalonde", "s.lalonde@example.org", "password", "24.57.140.3"],
+    ["2026-11-18 14:12", "signoffs", "Signature saved for next time", "signature_saved", "Aisha Rahman", "a.rahman@example.org", "drawn", "70.52.8.14"],
+    ["2026-11-18 11:03", "people", "Access request approved", "access_request_approved", "Portal Admin", "office@bdaci.com", "Hannah Brooks · Education Committee", "142.116.20.31"],
+    ["2026-11-17 19:44", "meetings", "RSVP", "rsvp", "David Okafor", "d.okafor@example.org", "Board of Directors Meeting · Attending", "99.226.3.77"],
+    ["2026-11-17 10:20", "security", "Signed out of all devices", "signed_out_everywhere", "Robert McKinnon", "r.mckinnon@example.org", "by themselves", "64.229.1.5"],
+    ["2026-11-16 15:02", "people", "Roles changed", "member_roles_changed", "Portal Admin", "office@bdaci.com", "Sophie Lalonde · Board, Education Committee", "142.116.20.31"],
+    ["2026-11-16 09:30", "admin", "Settings saved", "settings_saved", "Portal Admin", "office@bdaci.com", "", "142.116.20.31"],
+    ["2026-11-15 13:48", "docs", "Document moved", "document_moved", "Portal Admin", "office@bdaci.com", "Finance Report Q3 · to Finance Committee", "142.116.20.31"],
+    ["2026-11-14 18:10", "signin", "Signed in", "login_success", "Hannah Brooks", "h.brooks@example.org", "microsoft", "99.240.77.12"]
+  ];
+  function canLog() { if (isAdmin()) return true; var r = state.logRoles; return (r.board && (state.role === "board" || state.role === "both")) || (r.committee && (state.role === "committee" || state.role === "both")); }
+  function fmtLog(w) { var d = new Date(w.replace(" ", "T")); var h = d.getHours(), ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return [MON[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(), h + ":" + String(d.getMinutes()).padStart(2, "0") + " " + ap]; }
+  function logRows() {
+    var q = state.logQ.toLowerCase();
+    return LOG.filter(function (r) { var day = r[0].slice(0, 10); return (!q || r.slice(2).join(" ").toLowerCase().indexOf(q) !== -1) && (!state.logFrom || day >= state.logFrom) && (!state.logTo || day <= state.logTo); });
+  }
+  function viewAdminLog() {
+    if (!canLog()) return shell("admin-log", '<div class="panel restricted"><h2>Portal Admins only</h2><p class="muted">Portal Admins can let other roles see the Activity Log. Switch "View as" to Portal Admin in the preview bar to try it.</p></div>');
+    var base = logRows(), counts = {}; base.forEach(function (r) { counts[r[1]] = (counts[r[1]] || 0) + 1; });
+    var rows = base.filter(function (r) { return state.logType === "all" || r[1] === state.logType; });
+    var tabs = LOGTYPES.map(function (t) { return '<button type="button" data-logtype="' + t[0] + '" aria-pressed="' + (state.logType === t[0]) + '">' + esc(t[1]) + ' <span class="tabnum">' + (t[0] === "all" ? base.length : (counts[t[0]] || 0)) + '</span></button>'; }).join("");
+    var trs = rows.map(function (r) { var w = fmtLog(r[0]); return '<tr><td class="tabnum" style="white-space:nowrap">' + w[0] + '<br><span class="small muted">' + w[1] + '</span></td><td>' + esc(r[2]) + '<span class="ev-key">' + r[3] + '</span></td><td>' + (r[4] ? '<b>' + esc(r[4]) + '</b><br>' : '') + '<span class="small muted">' + esc(r[5]) + '</span></td><td>' + esc(r[6]) + '</td><td class="tabnum small ip">' + r[7] + '</td></tr>'; }).join("") || '<tr><td colspan="5" class="muted">Nothing matches these filters.</td></tr>';
+    var who = isAdmin() ? '<section class="panel"><div class="panel-h"><h2>Who can see this page</h2><span class="small muted">Portal Admins always can. Nobody else can unless you tick their role here; they then see Records › Activity Log in their side menu.</span></div><div class="years" role="group" aria-label="Roles"><label class="check" style="font-weight:400"><input type="checkbox" checked disabled> Portal Admin</label>' +
+      [["board", "Board Member"], ["committee", "Education Committee Member"], ["finance", "Finance Committee Member"]].map(function (x) { return '<label class="check" style="font-weight:400"><input type="checkbox" data-logrole="' + x[0] + '"' + (state.logRoles[x[0]] ? " checked" : "") + '> ' + x[1] + '</label>'; }).join("") + '</div><div style="margin-top:12px"><button type="button" class="btn btn-primary" id="log-save">Save who can see this page</button></div></section>' : "";
+    return shell("admin-log", head("Activity Log", "Every sign-in, security alert, upload, sign-off and admin change in the portal, newest first. Times are in the site's time zone.") +
+      '<p class="where-line small muted"><span>Where this page is:</span><b>Portal</b> › side menu › <b>' + (isAdmin() ? "Portal admin" : "Records") + '</b> › <b>Activity Log</b></p>' +
+      '<section class="panel"><form id="f-log" class="log-filters" role="search"><div class="field"><label for="log-q">Search</label><input type="search" id="log-q" value="' + esc(state.logQ) + '" placeholder="Name, email, document, IP or what happened"></div><div class="field"><label for="log-from">From</label><input type="date" id="log-from" value="' + state.logFrom + '"></div><div class="field"><label for="log-to">To</label><input type="date" id="log-to" value="' + state.logTo + '"></div><div class="row-btns"><button class="btn btn-primary" type="submit">Filter</button>' + (state.logQ || state.logFrom || state.logTo || state.logType !== "all" ? '<button type="button" class="btn" id="log-clear">Clear</button>' : '') + '</div></form><div class="log-tabs" role="group" aria-label="Type of activity">' + tabs + '</div></section>' +
+      '<section class="panel"><div class="panel-h"><h2>Entries</h2><span class="row-btns" style="align-items:center"><span class="small muted">Showing ' + (rows.length ? 1 : 0) + '–' + rows.length + ' of ' + rows.length + '</span><button type="button" class="btn btn-sm" data-toast="In the live portal this downloads exactly these rows as a CSV file for Excel.">Export CSV</button></span></div><div class="tablewrap"><table class="log-table"><thead><tr><th>When</th><th>What happened</th><th>Person</th><th>Details</th><th class="ip">IP address</th></tr></thead><tbody>' + trs + '</tbody></table></div></section>' + who);
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target.closest("button, input") : null; if (!t) return;
+    if (t.dataset && t.dataset.logtype) { state.logType = t.dataset.logtype; render(true); return; }
+    if (t.id === "log-clear") { state.logQ = state.logFrom = state.logTo = ""; state.logType = "all"; render(true); return; }
+    if (t.id === "log-save") { state.logRoles = {}; document.querySelectorAll("[data-logrole]").forEach(function (c) { if (c.checked) state.logRoles[c.getAttribute("data-logrole")] = true; }); render(true); toast("Saved who can see the Activity Log."); return; }
+    if (t.id === "pf-forget") { state.trusted = null; render(true); toast("This browser is no longer remembered. You'll be asked for an emailed code next time."); return; }
+    if (t.id === "pf-everywhere") { state.trusted = null; state.signedIn = false; state.step = "password"; location.hash = "#login"; render(); toast("You have been signed out on all your devices. Each browser will ask for an emailed code next time."); return; }
+    if (t.id === "pf-sigdel") { state.savedSig = null; render(true); toast("Saved signature deleted. Signatures you already gave stay in the audit trail."); return; }
+  });
+  document.addEventListener("submit", function (e) { if (e.target.id !== "f-log") return; state.logQ = document.getElementById("log-q").value.trim(); state.logFrom = document.getElementById("log-from").value; state.logTo = document.getElementById("log-to").value; render(true); }, true);
+
   /* ---------- Router ---------- */
-  var ROUTES = { dashboard: viewDashboard, calendar: viewCalendar, meetings: viewMeetings, board: viewBoard, governance: viewGovernance, orientation: viewOrientation, qa: viewQA, education: viewEducation, finance: viewFinance, profile: viewProfile, help: viewHelp, "admin-users": viewAdminUsers, "admin-audit": viewAdminAudit, "admin-docs": viewAdminDocs };
+  var ROUTES = { dashboard: viewDashboard, calendar: viewCalendar, meetings: viewMeetings, board: viewBoard, governance: viewGovernance, orientation: viewOrientation, qa: viewQA, education: viewEducation, finance: viewFinance, profile: viewProfile, help: viewHelp, "admin-users": viewAdminUsers, "admin-audit": viewAdminAudit, "admin-docs": viewAdminDocs, "admin-log": viewAdminLog };
   var CRUMBS = { calendar: ["Top menu", "Calendar"], meetings: ["Top menu", "Meetings"], help: ["Top menu", "Support"], profile: ["Your name (top bar)", "My profile"],
     board: ["Board", "Leadership"], governance: ["Board", "Governance & Core Documents"], orientation: ["Board", "New Director Orientation"], qa: ["Board", "Quality Assurance"],
     education: ["Committees", "Education Committee"], finance: ["Committees", "Finance Committee"],
-    "admin-users": ["Portal admin", "Authorized Users"], "admin-audit": ["Portal admin", "Sign-off Audit Trail"], "admin-docs": ["Portal admin", "Sections & Uploads"] };
+    "admin-users": ["Portal admin", "Authorized Users"], "admin-audit": ["Portal admin", "Sign-off Audit Trail"], "admin-docs": ["Portal admin", "Sections & Uploads"], "admin-log": ["Portal admin", "Activity Log"] };
   function filterSecs() {
     var q = document.getElementById("sec-q"); if (!q) return;
     var norm = function (s) { return (s || "").toLowerCase(); };
@@ -1592,6 +1689,7 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
   }
   function crumbsFor(r) {
     var parts = CRUMBS[r];
+    if (r === "admin-log" && !isAdmin()) parts = ["Records", "Activity Log"];
     if (!parts && r.indexOf("sec-") === 0) { var cs = secById(r.slice(4)); if (cs) parts = [cs.menu === "committees" ? "Committees" : "Board", cs.label]; }
     if (!parts) return "";
     return '<nav class="crumbs-bar" aria-label="Breadcrumb"><ol class="crumbs"><li><a href="#dashboard">Home</a></li>' + parts.map(function (p, i) { return '<li' + (i === parts.length - 1 ? ' aria-current="page"' : '') + '>' + esc(p) + '</li>'; }).join("") + '</ol></nav>';
@@ -1714,6 +1812,11 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
     var rd = new FileReader(); rd.onload = function () { state.myPhoto = { type: "upload", url: rd.result }; render(true); toast("Profile picture updated. (Preview: not saved.)"); }; rd.readAsDataURL(file);
   });
   document.addEventListener("change", function (e) { if (e.target.id === "u-file" && e.target.files.length) { addFiles(e.target.files, false); } });
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t.id === "up-title") { if (state.queue.length === 1) { state.queue[0].title = t.value; state.queue[0].edited = t.value.trim() !== ""; } else { state.upTitle = t.value; state.upTitleEdited = t.value.trim() !== ""; } }
+    if (t.dataset && t.dataset.qtitle !== undefined) { var q = state.queue[Number(t.dataset.qtitle)]; if (q) { q.title = t.value; q.edited = t.value.trim() !== ""; } }
+  });
   document.addEventListener("dragover", function (e) { if (route() !== "admin-docs") return; e.preventDefault(); var over = !!(e.target.closest && e.target.closest("#dropzone")); if (over !== dragOver) { dragOver = over; var dz = document.getElementById("dropzone"); if (dz) dz.classList.toggle("over", over); } });
   document.addEventListener("dragleave", function (e) { if (e.target.id === "dropzone" && !e.currentTarget.contains(e.relatedTarget)) { dragOver = false; e.target.classList.remove("over"); } });
   document.addEventListener("drop", function (e) { if (route() !== "admin-docs") return; e.preventDefault(); dragOver = false; if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files, false); else render(true); });
@@ -1728,8 +1831,11 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
   document.addEventListener("submit", function (e) {
     e.preventDefault();
     var f = e.target;
-    if (f.id === "f-login") { state.step = "code"; render(); var c = document.getElementById("code"); if (c) c.focus(); }
-    else if (f.id === "f-code") { var v = document.getElementById("code").value.replace(/\D/g, ""); if (v.length !== 6) { document.getElementById("code-err").hidden = false; return; } state.signedIn = true; state.step = "password"; location.hash = "#dashboard"; render(); toast("Signed in."); }
+    if (f.id === "f-login") {
+      if (state.trusted) { state.signedIn = true; state.step = "password"; location.hash = "#dashboard"; render(); toast("Signed in. This browser is remembered until " + state.trusted.until + ", so no code was needed."); return; }
+      state.step = "code"; render(); var c = document.getElementById("code"); if (c) c.focus();
+    }
+    else if (f.id === "f-code") { var v = document.getElementById("code").value.replace(/\D/g, ""); if (v.length !== 6) { document.getElementById("code-err").hidden = false; return; } state.signedIn = true; state.step = "password"; var tr = document.getElementById("trust"); if (tr && tr.checked) state.trusted = { since: nowStamp(), until: plusDays(30), label: "This browser" }; location.hash = "#dashboard"; render(); toast(state.trusted ? "Signed in. This browser is remembered for 30 days." : "Signed in."); }
     else if (f.id === "f-forgot") { toast("If that email is on the portal, a reset link is on its way."); state.step = "password"; render(); }
     else if (f.id === "f-req") { state.eduReq = { status: "pending", when: nowStamp(), reason: document.getElementById("req-reason").value.trim(), name: ME[state.role][0] }; render(true); toast("Request sent to the portal administrator."); }
     else if (f.id === "f-help") { document.getElementById("h-ok").hidden = false; }
@@ -1739,9 +1845,9 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
       if (!state.upSec.length || !state.upWho.length) { toast("Pick at least one section and who can open it."); return; }
       var n = state.queue.length, stamp = nowStamp();
       state.history.forEach(function (h) { h.isNew = false; });
-      state.queue.forEach(function (q) { state.history.push({ name: q.name, size: q.size, secs: state.upSec.slice(), who: state.upWho.slice(), by: ME[state.role][0], when: stamp, isNew: true }); });
+      state.queue.forEach(function (q) { state.history.push({ name: q.name, title: (q.title || "").trim() || niceTitle(q.name), size: q.size, secs: state.upSec.slice(), who: state.upWho.slice(), by: ME[state.role][0], when: stamp, isNew: true }); });
       state.histFilter = "all";
-      state.queue = []; render(true); toast((n === 1 ? "1 file" : n + " files") + " uploaded privately. (Preview: nothing was stored.)");
+      state.queue = []; state.upTitle = ""; state.upTitleEdited = false; render(true); toast((n === 1 ? "1 file" : n + " files") + " uploaded privately. (Preview: nothing was stored.)");
     }
   });
 
