@@ -281,7 +281,7 @@ class BDACI_PA_Portal {
 		wp_enqueue_script( 'bdaci-pa-portal', BDACI_PA_URL . 'assets/portal.js', array(), BDACI_PA_VERSION, true );
 		wp_add_inline_script( 'bdaci-pa-portal', 'window.bpView=' . wp_json_encode( self::viewer_data() ) . ';', 'before' );
 		$manage = self::manage_key();
-		if ( $manage && ( current_user_can( 'bdaci_manage_portal' ) || ( 'qa' === $manage && BDACI_PA_QA::can_view() ) ) ) {
+		if ( $manage && ( current_user_can( 'bdaci_manage_portal' ) || ( 'qa' === $manage && BDACI_PA_QA::can_view() ) || ( 'log' === $manage && BDACI_PA_Activity::can_view() ) ) ) {
 			BDACI_PA_Admin_Portal::enqueue( 'bdaci-portal' ); // Pick cards and other admin-screen styles.
 			if ( 'docs' === $manage ) {
 				wp_enqueue_style( 'dashicons' );
@@ -724,6 +724,7 @@ class BDACI_PA_Portal {
 			'docs'     => __( 'Sections & Uploads', 'bdaci-portal-access' ),
 			'meetings' => __( 'Meetings', 'bdaci-portal-access' ),
 			'qa'       => __( 'QA Testing', 'bdaci-portal-access' ),
+			'log'      => __( 'Activity Log', 'bdaci-portal-access' ),
 			'test'     => __( 'Test data', 'bdaci-portal-access' ),
 		);
 	}
@@ -742,7 +743,7 @@ class BDACI_PA_Portal {
 		if ( $manage ) {
 			$labels = self::admin_labels();
 			$admin  = BDACI_PA_Sections::is_admin( get_current_user_id() );
-			$parts[] = array( $admin ? __( 'Portal admin', 'bdaci-portal-access' ) : __( 'Testing', 'bdaci-portal-access' ), '' );
+			$parts[] = array( $admin ? __( 'Portal admin', 'bdaci-portal-access' ) : ( 'log' === $manage ? __( 'Records', 'bdaci-portal-access' ) : __( 'Testing', 'bdaci-portal-access' ) ), '' );
 			if ( 'person' === $manage ) {
 				$parts[] = array( $labels['users'], BDACI_PA_Admin_Portal::front_url( 'users' ) );
 				$parts[] = array( __( 'Directory details', 'bdaci-portal-access' ), '' );
@@ -875,6 +876,7 @@ class BDACI_PA_Portal {
 				'docs'     => __( 'Sections & Uploads', 'bdaci-portal-access' ),
 				'meetings' => __( 'Meetings', 'bdaci-portal-access' ),
 				'qa'       => __( 'QA Testing', 'bdaci-portal-access' ),
+				'log'      => __( 'Activity Log', 'bdaci-portal-access' ),
 			);
 			if ( current_user_can( 'manage_options' ) ) {
 				$items['test'] = __( 'Test data', 'bdaci-portal-access' );
@@ -882,9 +884,13 @@ class BDACI_PA_Portal {
 			foreach ( $items as $k => $label ) {
 				$h .= '<a href="' . esc_url( BDACI_PA_Admin_Portal::front_url( $k ) ) . '"' . ( $cur === $k || ( 'person' === $cur && 'users' === $k ) ? ' aria-current="page"' : '' ) . '>' . wp_kses( $label, array( 'span' => array( 'class' => array() ) ) ) . '</a>';
 			}
-			$h .= '<a href="' . esc_url( admin_url( 'admin.php?page=bdaci-portal-log' ) ) . '">' . esc_html__( 'Activity Log', 'bdaci-portal-access' ) . ' <span class="small muted">↗</span></a>';
-		} elseif ( BDACI_PA_QA::can_view( $uid ) ) {
-			$h .= '<h4>' . esc_html__( 'Testing', 'bdaci-portal-access' ) . '</h4><a href="' . esc_url( BDACI_PA_Admin_Portal::front_url( 'qa' ) ) . '"' . ( 'qa' === self::manage_key() ? ' aria-current="page"' : '' ) . '>' . esc_html__( 'QA Testing', 'bdaci-portal-access' ) . '</a>';
+		} else {
+			if ( BDACI_PA_Activity::can_view( $uid ) ) {
+				$h .= '<h4>' . esc_html__( 'Records', 'bdaci-portal-access' ) . '</h4><a href="' . esc_url( BDACI_PA_Admin_Portal::front_url( 'log' ) ) . '"' . ( 'log' === self::manage_key() ? ' aria-current="page"' : '' ) . '>' . esc_html__( 'Activity Log', 'bdaci-portal-access' ) . '</a>';
+			}
+			if ( BDACI_PA_QA::can_view( $uid ) ) {
+				$h .= '<h4>' . esc_html__( 'Testing', 'bdaci-portal-access' ) . '</h4><a href="' . esc_url( BDACI_PA_Admin_Portal::front_url( 'qa' ) ) . '"' . ( 'qa' === self::manage_key() ? ' aria-current="page"' : '' ) . '>' . esc_html__( 'QA Testing', 'bdaci-portal-access' ) . '</a>';
+			}
 		}
 		$h .= '<div class="side-foot"><img src="' . esc_url( BDACI_PA_URL . 'assets/logo-badge.png' ) . '" alt=""><span>' . esc_html__( 'Celebrating 70 years of community involvement', 'bdaci-portal-access' ) . '</span></div>';
 		return $h . '</nav>';
@@ -932,6 +938,15 @@ class BDACI_PA_Portal {
 				break;
 			case 'help':
 				self::handle_help( $uid );
+				break;
+			case 'sigdelete':
+				$had = BDACI_PA_Signoffs::forget_sig( $uid );
+				if ( empty( $_POST['quiet'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified above.
+					self::flash( $had ? __( 'Your saved signature was deleted. Signatures you already gave stay in the audit trail.', 'bdaci-portal-access' ) : __( 'There was no saved signature.', 'bdaci-portal-access' ) );
+				}
+				break;
+			case 'security':
+				BDACI_PA_Profile::handle_security( $uid );
 				break;
 		}
 		wp_safe_redirect( $back );

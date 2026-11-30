@@ -28,6 +28,9 @@ class BDACI_PA_Signoffs {
 	/** Document meta: the statement people confirm (optional). */
 	const META_STATEMENT = '_bdaci_signoff_statement';
 
+	/** User meta: the person's saved signature (how, name, img, saved). Private to that person. */
+	const META_SIG = '_bdaci_pa_saved_sig';
+
 	/**
 	 * Per-request cache of events.
 	 *
@@ -233,6 +236,24 @@ class BDACI_PA_Signoffs {
 		$img  = isset( $_POST['sig_img'] ) ? trim( (string) wp_unslash( $_POST['sig_img'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Decoded and checked as a PNG below.
 		// phpcs:enable
 		$user = wp_get_current_user();
+		$save = ! empty( $_POST['sig_save'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified in BDACI_PA_Portal::handle().
+		if ( 'saved' === $how ) {
+			$saved = self::saved_sig( $user->ID );
+			if ( ! $saved ) {
+				return new WP_Error( 'sig', __( 'Your saved signature was deleted. Type your name or draw your signature.', 'bdaci-portal-access' ) );
+			}
+			$out = array(
+				'how'       => $saved['how'],
+				'name'      => 'drawn' === $saved['how'] ? $user->display_name : $saved['name'],
+				'statement' => $statement,
+				'ip'        => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '',
+				'saved'     => 1,
+			);
+			if ( 'drawn' === $saved['how'] ) {
+				$out['img'] = $saved['img'];
+			}
+			return $out;
+		}
 		$out  = array(
 			'how'       => 'drawn' === $how ? 'drawn' : 'typed',
 			'name'      => mb_substr( $name, 0, 80 ),
@@ -253,7 +274,66 @@ class BDACI_PA_Signoffs {
 		} elseif ( mb_strlen( $out['name'] ) < 2 ) {
 			return new WP_Error( 'sig', __( 'Type your full name as your signature.', 'bdaci-portal-access' ) );
 		}
+		if ( $save ) {
+			self::save_sig( $user->ID, $out );
+		}
 		return $out;
+	}
+
+	/**
+	 * The person's saved signature, if any.
+	 *
+	 * @param int $user_id User.
+	 * @return array|null how, name, img (drawn only), saved (timestamp).
+	 */
+	public static function saved_sig( $user_id ) {
+		$s = $user_id ? get_user_meta( (int) $user_id, self::META_SIG, true ) : '';
+		if ( ! is_array( $s ) || ! in_array( $s['how'] ?? '', array( 'typed', 'drawn' ), true ) ) {
+			return null;
+		}
+		if ( 'drawn' === $s['how'] && ( empty( $s['img'] ) || 0 !== strpos( (string) $s['img'], 'data:image/png;base64,' ) ) ) {
+			return null;
+		}
+		if ( 'typed' === $s['how'] && mb_strlen( (string) ( $s['name'] ?? '' ) ) < 2 ) {
+			return null;
+		}
+		return $s;
+	}
+
+	/**
+	 * Save a checked signature for next time (replaces any saved one).
+	 *
+	 * @param int   $user_id User.
+	 * @param array $sig     Signature from signature_from_post().
+	 */
+	public static function save_sig( $user_id, array $sig ) {
+		$keep = array(
+			'how'   => $sig['how'],
+			'name'  => $sig['name'],
+			'saved' => time(),
+		);
+		if ( 'drawn' === $sig['how'] ) {
+			$keep['img'] = $sig['img'];
+		}
+		update_user_meta( (int) $user_id, self::META_SIG, $keep );
+		$u = get_userdata( (int) $user_id );
+		BDACI_PA_Log::add( 'signature_saved', $u ? $u->user_email : '', (int) $user_id, $sig['how'] );
+	}
+
+	/**
+	 * Delete the saved signature. Signatures already given stay in the audit trail.
+	 *
+	 * @param int $user_id User.
+	 * @return bool Whether there was one.
+	 */
+	public static function forget_sig( $user_id ) {
+		$had = (bool) self::saved_sig( $user_id );
+		delete_user_meta( (int) $user_id, self::META_SIG );
+		if ( $had ) {
+			$u = get_userdata( (int) $user_id );
+			BDACI_PA_Log::add( 'signature_deleted', $u ? $u->user_email : '', (int) $user_id );
+		}
+		return $had;
 	}
 
 	/**
@@ -291,18 +371,29 @@ class BDACI_PA_Signoffs {
 	 * @return string HTML.
 	 */
 	public static function sig_fields( $id_prefix ) {
-		$u    = wp_get_current_user();
-		$id   = esc_attr( $id_prefix );
-		$full = trim( get_user_meta( $u->ID, 'first_name', true ) . ' ' . get_user_meta( $u->ID, 'last_name', true ) );
+		$u     = wp_get_current_user();
+		$id    = esc_attr( $id_prefix );
+		$saved = self::saved_sig( $u->ID );
+		$full  = trim( get_user_meta( $u->ID, 'first_name', true ) . ' ' . get_user_meta( $u->ID, 'last_name', true ) );
 		if ( '' === $full ) {
 			$full = $u->display_name;
 		}
-		return '<fieldset class="sig" data-sig><legend>' . esc_html__( 'Your signature', 'bdaci-portal-access' ) . '</legend>' .
-			'<div class="sig-tabs" role="group" aria-label="' . esc_attr__( 'How to sign', 'bdaci-portal-access' ) . '"><button type="button" class="btn btn-sm" data-sig-mode="typed" aria-pressed="true">' . esc_html__( 'Type', 'bdaci-portal-access' ) . '</button><button type="button" class="btn btn-sm" data-sig-mode="drawn" aria-pressed="false">' . esc_html__( 'Draw', 'bdaci-portal-access' ) . '</button></div>' .
-			'<div data-sig-pane="typed"><label class="small" for="' . $id . '-name">' . esc_html__( 'Your name as it will appear (you can change it)', 'bdaci-portal-access' ) . '</label><div class="sig-namerow"><input id="' . $id . '-name" name="sig_name" autocomplete="name" maxlength="80" value="' . esc_attr( $full ) . '" placeholder="' . esc_attr( $full ) . '"><button type="button" class="btn btn-sm" data-sig-reset data-name="' . esc_attr( $full ) . '" hidden>' . esc_html__( 'Use my name', 'bdaci-portal-access' ) . '</button></div><div class="sig-typed sig-preview" aria-hidden="true">' . esc_html( $full ) . '</div><p class="small muted sig-hint">' . esc_html__( 'Your name is shown as a signature. Change it above, or choose Draw to sign by hand instead.', 'bdaci-portal-access' ) . '</p></div>' .
-			'<div data-sig-pane="drawn" hidden><canvas class="sig-pad" width="600" height="170" aria-label="' . esc_attr__( 'Signature box. Draw with your mouse, finger or pen.', 'bdaci-portal-access' ) . '"></canvas><div class="row-btns"><span class="small muted">' . esc_html__( 'Sign with your mouse, finger or pen.', 'bdaci-portal-access' ) . '</span><button type="button" class="btn btn-sm" data-sig-clear>' . esc_html__( 'Clear', 'bdaci-portal-access' ) . '</button></div></div>' .
-			'<input type="hidden" name="sig_how" value="typed"><input type="hidden" name="sig_img" value="">' .
-			'<p class="small muted sig-when">' . esc_html( sprintf( /* translators: 1: name, 2: date and time */ __( 'Signing as %1$s · %2$s. The date, time and your signature are recorded in the audit trail.', 'bdaci-portal-access' ), $u->display_name, date_i18n( 'M j, Y g:i A' ) ) ) . '</p></fieldset>';
+		$typed = ( $saved && 'typed' === $saved['how'] ) ? $saved['name'] : $full;
+		$start = $saved ? 'saved' : 'typed';
+		$tab   = static function ( $m, $label ) use ( $start ) {
+			return '<button type="button" class="btn btn-sm" data-sig-mode="' . esc_attr( $m ) . '" aria-pressed="' . ( $m === $start ? 'true' : 'false' ) . '">' . esc_html( $label ) . '</button>';
+		};
+		$h  = '<fieldset class="sig" data-sig><legend>' . esc_html__( 'Your signature', 'bdaci-portal-access' ) . '</legend>';
+		$h .= '<div class="sig-tabs" role="group" aria-label="' . esc_attr__( 'How to sign', 'bdaci-portal-access' ) . '">' . ( $saved ? $tab( 'saved', __( 'My saved signature', 'bdaci-portal-access' ) ) : '' ) . $tab( 'typed', __( 'Type', 'bdaci-portal-access' ) ) . $tab( 'drawn', __( 'Draw', 'bdaci-portal-access' ) ) . '</div>';
+		if ( $saved ) {
+			$h .= '<div data-sig-pane="saved" class="sig-saved"><div class="sig-saved-box">' . self::signature_html( $saved + array( 'name' => $u->display_name ) ) . '</div><p class="small muted" style="margin:0">' . esc_html( sprintf( /* translators: %s: date and time */ __( 'Saved %s. Ready to use: just press Sign off.', 'bdaci-portal-access' ), wp_date( 'M j, Y g:i A', (int) $saved['saved'] ) ) ) . '</p><div class="row-btns"><button type="button" class="btn btn-sm" data-sig-change>' . esc_html__( 'Change', 'bdaci-portal-access' ) . '</button><button type="button" class="btn btn-sm btn-danger-text" data-sig-forget data-nonce="' . esc_attr( wp_create_nonce( 'bdaci_pa_portal_sigdelete' ) ) . '" data-confirm="' . esc_attr__( 'Delete your saved signature? Signatures you already gave stay in the audit trail.', 'bdaci-portal-access' ) . '">' . esc_html__( 'Delete saved signature', 'bdaci-portal-access' ) . '</button></div></div>';
+		}
+		$h .= '<div data-sig-pane="typed"' . ( 'typed' === $start ? '' : ' hidden' ) . '><label class="small" for="' . $id . '-name">' . esc_html__( 'Your name as it will appear (you can change it)', 'bdaci-portal-access' ) . '</label><div class="sig-namerow"><input id="' . $id . '-name" name="sig_name" autocomplete="name" maxlength="80" value="' . esc_attr( $typed ) . '" placeholder="' . esc_attr( $full ) . '"><button type="button" class="btn btn-sm" data-sig-reset data-name="' . esc_attr( $full ) . '" hidden>' . esc_html__( 'Use my name', 'bdaci-portal-access' ) . '</button></div><div class="sig-typed sig-preview" aria-hidden="true">' . esc_html( $typed ) . '</div><p class="small muted sig-hint">' . esc_html__( 'Your name is shown as a signature. Change it above, or choose Draw to sign by hand instead.', 'bdaci-portal-access' ) . '</p></div>';
+		$h .= '<div data-sig-pane="drawn" hidden><canvas class="sig-pad" width="600" height="170" aria-label="' . esc_attr__( 'Signature box. Draw with your mouse, finger or pen.', 'bdaci-portal-access' ) . '"></canvas><div class="row-btns"><span class="small muted">' . esc_html__( 'Sign with your mouse, finger or pen.', 'bdaci-portal-access' ) . '</span><button type="button" class="btn btn-sm" data-sig-clear>' . esc_html__( 'Clear', 'bdaci-portal-access' ) . '</button></div></div>';
+		$h .= '<label class="check sig-save"' . ( 'saved' === $start ? ' hidden' : '' ) . ' data-sig-savebox><input type="checkbox" name="sig_save" value="1"> <span data-new="' . esc_attr__( 'Save this signature for next time', 'bdaci-portal-access' ) . '" data-replace="' . esc_attr__( 'Replace my saved signature with this one', 'bdaci-portal-access' ) . '">' . ( $saved ? esc_html__( 'Replace my saved signature with this one', 'bdaci-portal-access' ) : esc_html__( 'Save this signature for next time', 'bdaci-portal-access' ) ) . '</span></label>';
+		$h .= '<input type="hidden" name="sig_how" value="' . esc_attr( $start ) . '"><input type="hidden" name="sig_img" value="">';
+		$h .= '<p class="small muted sig-when">' . esc_html( sprintf( /* translators: 1: name, 2: date and time */ __( 'Signing as %1$s · %2$s. The date, time and your signature are recorded in the audit trail.', 'bdaci-portal-access' ), $u->display_name, date_i18n( 'M j, Y g:i A' ) ) ) . '</p></fieldset>';
+		return $h;
 	}
 
 	/**

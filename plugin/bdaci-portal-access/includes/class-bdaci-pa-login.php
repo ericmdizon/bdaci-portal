@@ -202,6 +202,7 @@ class BDACI_PA_Login {
 		$key      = isset( $_GET['msg'] ) ? sanitize_key( wp_unslash( $_GET['msg'] ) ) : '';
 		$messages = array(
 			'signedout'    => __( 'You have been signed out.', 'bdaci-portal-access' ),
+			'everywhere'   => __( 'You have been signed out on all your devices. Each browser will ask for an emailed code next time.', 'bdaci-portal-access' ),
 			'revoked'      => __( 'Your portal access has ended. Please contact the portal administrator if you need access.', 'bdaci-portal-access' ),
 			'requested'    => __( 'Thank you. Your request for portal access has been sent to the administrator. You will be able to sign in once it is approved.', 'bdaci-portal-access' ),
 			'pending'      => __( 'Your request for portal access is still waiting for approval.', 'bdaci-portal-access' ),
@@ -245,7 +246,7 @@ class BDACI_PA_Login {
 				return self::handle_resend( $view );
 			}
 			$code = isset( $_POST['code'] ) ? preg_replace( '/\D/', '', sanitize_text_field( wp_unslash( $_POST['code'] ) ) ) : '';
-			return self::handle_code( $view, $code );
+			return self::handle_code( $view, $code, ! empty( $_POST['trust_device'] ) );
 		}
 
 		return $view;
@@ -307,6 +308,11 @@ class BDACI_PA_Login {
 	 * @return array
 	 */
 	public static function begin_mfa( array $view, WP_User $user, $remember, $method ) {
+		// A browser remembered after an earlier code (30 days by default) skips the code step.
+		if ( BDACI_PA_Trust::is_trusted( $user->ID ) ) {
+			BDACI_PA_Log::add( 'code_skipped_trusted', $user->user_email, $user->ID, $method );
+			self::complete( $user, $remember, $method, $view['redirect'] );
+		}
 		$token   = wp_generate_password( 43, false, false );
 		$pending = array(
 			'user_id'  => (int) $user->ID,
@@ -359,11 +365,12 @@ class BDACI_PA_Login {
 	/**
 	 * Check a submitted code.
 	 *
-	 * @param array  $view View.
-	 * @param string $code Code.
+	 * @param array  $view  View.
+	 * @param string $code  Code.
+	 * @param bool   $trust Remember this browser so the code is not asked again for a while.
 	 * @return array
 	 */
-	private static function handle_code( array $view, $code ) {
+	private static function handle_code( array $view, $code, $trust = false ) {
 		$token   = self::mfa_token();
 		$pending = $token ? get_transient( self::mfa_key( $token ) ) : false;
 		if ( ! is_array( $pending ) || time() > (int) $pending['expires'] ) {
@@ -384,6 +391,9 @@ class BDACI_PA_Login {
 				$view['step']  = 'password';
 				$view['error'] = __( 'Your account is not authorized for the portal.', 'bdaci-portal-access' );
 				return $view;
+			}
+			if ( $trust && BDACI_PA_Trust::remember( $user->ID ) ) {
+				BDACI_PA_Log::add( 'device_trusted', $user->user_email, $user->ID, BDACI_PA_Trust::label() . ', ' . BDACI_PA_Trust::days() . ' days' );
 			}
 			self::complete( $user, (bool) $pending['remember'], (string) $pending['method'], self::safe_target( (string) $pending['redirect'] ) );
 		}

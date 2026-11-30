@@ -235,6 +235,9 @@ class BDACI_PA_Admin {
 							if ( BDACI_PA_Members::ACTIVE === $row->status ) {
 								$actions['revoke'] = __( 'Revoke', 'bdaci-portal-access' );
 								$actions['invite'] = __( 'Send set-password email', 'bdaci-portal-access' );
+								if ( $row->user_id ) {
+									$actions['signout_all'] = __( 'Sign out of all devices', 'bdaci-portal-access' );
+								}
 							} elseif ( BDACI_PA_Members::REVOKED === $row->status ) {
 								$actions['activate'] = __( 'Restore', 'bdaci-portal-access' );
 							} else {
@@ -391,6 +394,14 @@ class BDACI_PA_Admin {
 				BDACI_PA_Log::add( 'member_removed', $row->email, get_current_user_id() );
 				self::back( 'bdaci-portal', __( 'Removed from the list. Their WordPress account (if any) is kept without portal access.', 'bdaci-portal-access' ) );
 				break;
+			case 'signout_all':
+				if ( ! $row->user_id ) {
+					self::back( 'bdaci-portal', __( 'This person has no account yet, so there is nothing to sign out.', 'bdaci-portal-access' ), 'error' );
+				}
+				BDACI_PA_Trust::sign_out_everywhere( (int) $row->user_id, get_current_user_id() );
+				/* translators: %s: name or email */
+				self::back( 'bdaci-portal', sprintf( __( '%s is signed out on every device and will need an emailed code on each browser next time.', 'bdaci-portal-access' ), $row->display_name ? $row->display_name : $row->email ) );
+				break;
 			case 'invite':
 				$result = BDACI_PA_Members::create_account( $id, true );
 				if ( is_wp_error( $result ) ) {
@@ -462,7 +473,7 @@ class BDACI_PA_Admin {
 						</td></tr>
 					<tr><th scope="row"><label for="bdaci-title"><?php esc_html_e( 'Title', 'bdaci-portal-access' ); ?></label></th>
 						<td><input type="text" id="bdaci-title" name="title" class="regular-text" placeholder="<?php esc_attr_e( 'e.g. Board Meeting Agenda – January 2027', 'bdaci-portal-access' ); ?>">
-						<p class="description"><?php esc_html_e( 'Used when you upload one file. With several files, each one is titled from its file name.', 'bdaci-portal-access' ); ?></p></td></tr>
+						<p class="description"><?php esc_html_e( 'Filled in from the file name when you add a file (you can change it). With several files, each one gets its own title in the list above.', 'bdaci-portal-access' ); ?></p></td></tr>
 					<tr><th scope="row"><label for="bdaci-level"><?php esc_html_e( 'Who can open it', 'bdaci-portal-access' ); ?></label></th>
 						<td><select id="bdaci-level" name="level">
 						<?php foreach ( $levels as $key => $label ) : ?>
@@ -523,6 +534,21 @@ class BDACI_PA_Admin {
 	}
 
 	/**
+	 * Title from a file name: no extension, dashes and underscores as spaces
+	 * ("Board-Minutes_Nov-2026.pdf" -> "Board Minutes Nov 2026"). Dashes between digits (dates) stay.
+	 *
+	 * @param string $name File name.
+	 * @return string
+	 */
+	public static function title_from_file( $name ) {
+		$t = (string) preg_replace( '/\.[a-z0-9]{1,5}$/i', '', basename( str_replace( '\\', '/', (string) $name ) ) );
+		$t = str_replace( '_', ' ', $t );
+		$t = (string) preg_replace( '/(?<!\d)-|-(?!\d)/', ' ', $t );
+		$t = trim( (string) preg_replace( '/\s+/', ' ', sanitize_text_field( $t ) ) );
+		return '' !== $t ? $t : __( 'Untitled document', 'bdaci-portal-access' );
+	}
+
+	/**
 	 * Upload a private document.
 	 */
 	public static function handle_doc_upload() {
@@ -530,6 +556,7 @@ class BDACI_PA_Admin {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput -- guard() checked the nonce; file fields are validated by media_handle_upload().
 		$files = isset( $_FILES['bdaci_file'] ) && is_array( $_FILES['bdaci_file'] ) ? $_FILES['bdaci_file'] : array();
 		$title = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
+		$titles = isset( $_POST['titles'] ) ? array_values( array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['titles'] ) ) ) : array();
 		$level = isset( $_POST['level'] ) ? sanitize_key( wp_unslash( $_POST['level'] ) ) : 'portal';
 		$who   = isset( $_POST['who'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['who'] ) ) : array();
 		$secs  = isset( $_POST['sections'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['sections'] ) ) : array();
@@ -552,6 +579,7 @@ class BDACI_PA_Admin {
 					continue;
 				}
 				$list[] = array(
+					'idx'      => count( $list ),
 					'name'     => $files['name'][ $i ],
 					'type'     => $files['type'][ $i ],
 					'tmp_name' => $files['tmp_name'][ $i ],
@@ -573,7 +601,15 @@ class BDACI_PA_Admin {
 		$failed = array();
 		foreach ( $list as $file ) {
 			$name       = sanitize_file_name( wp_unslash( $file['name'] ) );
-			$this_title = ( 1 === count( $list ) && '' !== $title ) ? $title : sanitize_text_field( pathinfo( $name, PATHINFO_FILENAME ) );
+			$own        = isset( $file['idx'], $titles[ $file['idx'] ] ) ? trim( $titles[ $file['idx'] ] ) : '';
+			if ( 1 === count( $list ) && '' !== $title ) {
+				$this_title = $title;
+			} elseif ( '' !== $own ) {
+				$this_title = $own;
+			} else {
+				$this_title = self::title_from_file( wp_unslash( (string) $file['name'] ) );
+			}
+			unset( $file['idx'] );
 			$_FILES['bdaci_pa_single'] = $file; // media_handle_upload() reads one file from $_FILES by key.
 			$id = BDACI_PA_Documents::upload( 'bdaci_pa_single', $this_title, $level );
 			unset( $_FILES['bdaci_pa_single'] );
@@ -626,6 +662,8 @@ class BDACI_PA_Admin {
 				'nothing'   => __( 'Nothing to upload in the clipboard. Copy the file itself, then paste again.', 'bdaci-portal-access' ),
 				'pasted'    => __( 'Pasted image', 'bdaci-portal-access' ),
 				'uploadOne' => __( 'Upload', 'bdaci-portal-access' ),
+				'eachTitle' => __( 'Each file has its own title below', 'bdaci-portal-access' ),
+				'titleFor'  => __( 'Title', 'bdaci-portal-access' ),
 				/* translators: %d: number of files */
 				'uploadN'   => __( 'Upload %d files', 'bdaci-portal-access' ),
 			)
@@ -772,32 +810,7 @@ class BDACI_PA_Admin {
 	 * Log screen.
 	 */
 	public static function page_log() {
-		if ( ! current_user_can( 'bdaci_manage_portal' ) ) {
-			return;
-		}
-		$rows = BDACI_PA_Log::latest( 300 );
-		?>
-		<div class="wrap">
-			<h1><?php esc_html_e( 'Activity Log', 'bdaci-portal-access' ); ?></h1>
-			<p><?php esc_html_e( 'The latest 300 sign-in and access events. Times are UTC.', 'bdaci-portal-access' ); ?></p>
-			<table class="widefat striped">
-				<thead><tr><th><?php esc_html_e( 'Time', 'bdaci-portal-access' ); ?></th><th><?php esc_html_e( 'Event', 'bdaci-portal-access' ); ?></th><th><?php esc_html_e( 'Email', 'bdaci-portal-access' ); ?></th><th><?php esc_html_e( 'User', 'bdaci-portal-access' ); ?></th><th><?php esc_html_e( 'Details', 'bdaci-portal-access' ); ?></th><th>IP</th></tr></thead>
-				<tbody>
-				<?php foreach ( $rows as $row ) : ?>
-					<?php $u = $row->user_id ? get_userdata( (int) $row->user_id ) : null; ?>
-					<tr>
-						<td><?php echo esc_html( $row->created_at ); ?></td>
-						<td><code><?php echo esc_html( $row->event ); ?></code></td>
-						<td><?php echo esc_html( $row->email ); ?></td>
-						<td><?php echo esc_html( $u ? $u->display_name : '' ); ?></td>
-						<td><?php echo esc_html( $row->details ); ?></td>
-						<td><?php echo esc_html( $row->ip ); ?></td>
-					</tr>
-				<?php endforeach; ?>
-				</tbody>
-			</table>
-		</div>
-		<?php
+		BDACI_PA_Activity::page(); // Same page as Portal admin › Activity Log in the portal.
 	}
 
 	/* ---------------------------------------------------------------------
@@ -885,6 +898,7 @@ class BDACI_PA_Admin {
 					<?php
 					$field( 'mfa_password', __( 'Email + password sign-in', 'bdaci-portal-access' ), 'checkbox', __( 'Require a 6-digit code sent by email after the password (recommended)', 'bdaci-portal-access' ) );
 					$field( 'mfa_sso', __( 'Microsoft / Google sign-in', 'bdaci-portal-access' ), 'checkbox', __( 'Also require the emailed code (usually not needed: Microsoft and Google apply their own multi-factor checks)', 'bdaci-portal-access' ) );
+					$field( 'trust_days', __( 'Remember a browser for (days)', 'bdaci-portal-access' ), 'number', __( 'After the emailed code, people can tick "Remember this browser" and are not asked for a code on it again for this many days (default 30, up to 90). 0 always asks. Changing the password, revoking access or "Sign out of all devices" ends it.', 'bdaci-portal-access' ) );
 					$field( 'min_password_length', __( 'Minimum password length', 'bdaci-portal-access' ), 'number' );
 					?>
 				</table>
