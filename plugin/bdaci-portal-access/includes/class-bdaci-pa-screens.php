@@ -300,7 +300,7 @@ class BDACI_PA_Screens {
 		$to   = gmdate( 'Y-m-d', gmmktime( 0, 0, 0, $m + 1, 7, $y ) ) . ' 23:59:59';
 		$out  = array();
 		foreach ( BDACI_PA_Meetings::between( $from, $to ) as $mt ) {
-			if ( BDACI_PA_Meetings::visible( $mt, $uid ) ) {
+			if ( empty( $mt->cancelled_at ) && BDACI_PA_Meetings::visible( $mt, $uid ) ) {
 				$out[ substr( $mt->starts_at, 0, 10 ) ][] = $mt;
 			}
 		}
@@ -422,20 +422,15 @@ class BDACI_PA_Screens {
 			$h .= '<p><a href="' . esc_url( $m->video_url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Join video call', 'bdaci-portal-access' ) . '</a></p>';
 		}
 		$h .= $m->notes ? '<p class="small" style="margin-top:8px;white-space:pre-line">' . self::e( $m->notes ) . '</p>' : '';
-		if ( 'other' !== $m->grp && ! $past ) {
+		if ( ! empty( $m->cancelled_at ) ) {
+			$h .= '<p class="notice-bar err" role="status" style="margin-top:10px">' . esc_html__( 'This meeting was cancelled.', 'bdaci-portal-access' ) . '</p>';
+		} elseif ( ( 'other' !== $m->grp || BDACI_PA_Invites::is_invited( $m, $uid ) ) && ! $past ) {
 			$h .= '<div style="margin-top:12px">' . self::rsvp_block( $m, true ) . '</div>';
 		}
 		$docs = self::meeting_docs( $m );
 		$h   .= '<div class="row-btns" style="margin-top:14px">' . ( $docs ? implode( '', $docs ) : '<span class="muted small">' . ( $past ? esc_html__( 'No documents were posted.', 'bdaci-portal-access' ) : esc_html__( 'The agenda will be posted about one week before the meeting.', 'bdaci-portal-access' ) ) . '</span>' ) . '</div>';
-		if ( 'other' !== $m->grp && BDACI_PA_Meetings::sees_replies( $uid ) ) {
-			$rows = '';
-			foreach ( BDACI_PA_Meetings::rsvps( $m->id ) as $r ) {
-				$u = get_userdata( $r->user_id );
-				if ( $u ) {
-					$rows .= '<tr><td><span class="who">' . BDACI_PA_Profile::avatar( $u->ID, 'av-sm' ) . self::e( $u->display_name ) . '</span></td><td>' . self::e( BDACI_PA_Meetings::response_label( $r->response ) ) . '</td><td class="tabnum small">' . self::e( BDACI_PA_Signoffs::fmt( $r->updated_at ) ) . '</td></tr>';
-				}
-			}
-			$h .= '<h3 style="margin-top:18px">' . esc_html__( 'Replies', 'bdaci-portal-access' ) . '</h3>' . ( $rows ? '<div class="tablewrap"><table><thead><tr><th>' . esc_html__( 'Person', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Response', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'When', 'bdaci-portal-access' ) . '</th></tr></thead><tbody>' . $rows . '</tbody></table></div>' : '<p class="muted small">' . esc_html__( 'No replies yet.', 'bdaci-portal-access' ) . '</p>' );
+		if ( BDACI_PA_Meetings::sees_replies( $uid ) ) {
+			$h .= BDACI_PA_Admin_Portal::invite_panel( $m );
 		}
 		return $h;
 	}

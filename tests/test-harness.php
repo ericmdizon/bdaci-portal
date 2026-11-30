@@ -1,7 +1,12 @@
 <?php
 // TEST ONLY: capture mail, fake OIDC token endpoint.
 function wp_mail( $to, $subject, $message, $headers = '', $attachments = array() ) {
-	file_put_contents( WP_CONTENT_DIR . '/mail.log', json_encode( compact( 'to', 'subject', 'message' ) ) . "\n", FILE_APPEND );
+	$files = array();
+	foreach ( (array) $attachments as $f ) {
+		$files[ basename( $f ) ] = is_readable( $f ) ? file_get_contents( $f ) : '';
+	}
+	$headers = (array) $headers;
+	file_put_contents( WP_CONTENT_DIR . '/mail.log', json_encode( compact( 'to', 'subject', 'message', 'headers', 'files' ) ) . "\n", FILE_APPEND );
 	return true;
 }
 add_filter( 'pre_http_request', function ( $pre, $args, $url ) {

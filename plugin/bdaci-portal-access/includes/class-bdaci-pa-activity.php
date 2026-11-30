@@ -70,7 +70,7 @@ class BDACI_PA_Activity {
 			'docs'     => array( __( 'Documents', 'bdaci-portal-access' ), array( 'document_uploaded', 'document_updated', 'document_deleted', 'document_renamed', 'document_moved', 'section_created', 'section_removed', 'portal_pages_created' ) ),
 			'signoffs' => array( __( 'Sign-offs', 'bdaci-portal-access' ), array( 'signed_off', 'document_signed', 'signoff_sent', 'signoff_reminded', 'signoff_new_round', 'signoff_settings', 'document_signoff_reminded', 'signature_saved', 'signature_deleted' ) ),
 			'people'   => array( __( 'People & access', 'bdaci-portal-access' ), array( 'member_added', 'member_approved', 'member_roles_changed', 'member_revoked', 'member_rejected', 'member_restored', 'member_removed', 'member_invited', 'account_created', 'access_requested', 'access_request_approved', 'access_request_declined', 'directory_updated' ) ),
-			'meetings' => array( __( 'Meetings', 'bdaci-portal-access' ), array( 'meeting_added', 'meeting_updated', 'meeting_deleted', 'rsvp' ) ),
+			'meetings' => array( __( 'Meetings', 'bdaci-portal-access' ), array( 'meeting_added', 'meeting_updated', 'meeting_deleted', 'meeting_cancelled', 'rsvp', 'invite_sent', 'invite_resent', 'invite_updated', 'invite_reminded', 'invite_cancelled', 'invite_response' ) ),
 			'admin'    => array( __( 'Settings & system', 'bdaci-portal-access' ), array( 'settings_saved', 'plugin_updated', 'test_data_added', 'test_data_removed', 'launch_reset', 'qa_access', 'support_message', 'log_access_changed', 'log_exported' ) ),
 		);
 	}
@@ -134,6 +134,13 @@ class BDACI_PA_Activity {
 			'meeting_updated'            => __( 'Meeting changed', 'bdaci-portal-access' ),
 			'meeting_deleted'            => __( 'Meeting deleted', 'bdaci-portal-access' ),
 			'rsvp'                       => __( 'RSVP', 'bdaci-portal-access' ),
+			'meeting_cancelled'          => __( 'Meeting cancelled', 'bdaci-portal-access' ),
+			'invite_sent'                => __( 'Meeting invite sent', 'bdaci-portal-access' ),
+			'invite_resent'              => __( 'Meeting invite sent again', 'bdaci-portal-access' ),
+			'invite_updated'             => __( 'Updated meeting invite sent', 'bdaci-portal-access' ),
+			'invite_reminded'            => __( 'Meeting reply reminder sent', 'bdaci-portal-access' ),
+			'invite_cancelled'           => __( 'Meeting cancellation sent', 'bdaci-portal-access' ),
+			'invite_response'            => __( 'Replied to a meeting invite by email', 'bdaci-portal-access' ),
 			'settings_saved'             => __( 'Settings saved', 'bdaci-portal-access' ),
 			'plugin_updated'             => __( 'Portal plugin updated', 'bdaci-portal-access' ),
 			'test_data_added'            => __( 'Test data added', 'bdaci-portal-access' ),

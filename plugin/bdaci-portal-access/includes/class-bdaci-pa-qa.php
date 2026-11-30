@@ -217,6 +217,18 @@ class BDACI_PA_QA {
 				'MEET-04' => array( 'Attach documents to a meeting', 'admin', array( 'Upload an agenda and attach it to the meeting.', 'As a Board Member, open the meeting.' ), 'The Agenda button appears on that meeting and opens the file.' ),
 				'MEET-05' => array( 'Edit and delete a meeting', 'admin', array( "Change a meeting's time, then delete a test meeting." ), 'Changes show everywhere right away. The deleted meeting disappears from all pages.' ),
 			) ),
+			'invites' => array( __( 'Meeting invites by email', 'bdaci-portal-access' ), __( 'Use test people whose email you can read (Portal admin › Test data uses +bdaci-test addresses on your own inbox). For reliable delivery, set up an SMTP plugin first (see the setup guide).', 'bdaci-portal-access' ), array(
+				'INV-01' => array( 'Send invites when adding a meeting', 'admin', array( 'Open Portal admin › Meetings › Add a meeting.', 'Under Who is invited tick Board, open Also invite individual people and tick one Finance member.', 'Leave Send invites now ticked and press Add meeting.' ), 'The message says how many invites were sent. Each Board Member and the Finance member gets one email. Education-only members get nothing.' ),
+				'INV-02' => array( 'The invite email looks right', 'board', array( 'Open the invite in Outlook (desktop or web), Gmail and, if you can, Apple Mail or an iPhone.' ), "BDACI blue-to-green header, the meeting title, date, time with time zone, location, video link, agenda and an Open the meeting documents link. Accept, Maybe and Decline buttons. If HTML is turned off, the plain-text version shows the same details and links." ),
+				'INV-03' => array( 'Calendar buttons from Outlook / Gmail / Apple Mail', 'board', array( "In Outlook or Gmail, use the email program's own Accept or Tentative button above the message.", 'Open your calendar.' ), "The meeting is in your calendar at the right local time. (Those buttons email the organizer; to record the answer in the portal, use the buttons inside the email.)" ),
+				'INV-04' => array( 'Reply with the buttons in the email (no sign-in)', 'board', array( 'In a browser where you are signed out, press Accept in the email.', 'Press Confirm: Accept on the page that opens.', 'Press Accept in the same email again, then press Decline.' ), "A short page asks to confirm, then says your reply is recorded. The same button a second time says it was already used. Decline changes the answer. Nothing is recorded until Confirm is pressed." ),
+				'INV-05' => array( 'Admin sees every invitee and their answer', 'admin', array( 'Open Portal admin › Meetings and press Invites & replies on the meeting.' ), 'Each invited person shows Accepted, Maybe, Declined or No reply, when they answered and whether by email or in the portal. The Meetings list shows the counts.' ),
+				'INV-06' => array( 'Send reminder to non-responders', 'admin', array( 'On Invites & replies, press Send reminder to non-responders.' ), 'Only people with No reply get a "Reminder, please reply" email. The message says how many.' ),
+				'INV-07' => array( 'Resend one invite', 'admin', array( 'On Invites & replies, press Resend invite next to one person.' ), 'That person gets the invite again (same calendar entry, no duplicate in their calendar).' ),
+				'INV-08' => array( 'Change the place or time: updated invite', 'admin', array( 'Edit the meeting, change the location, save.', 'Then change the start time and save.', 'Check a calendar that already has the meeting.' ), "Everyone gets an \"Updated invitation\" email and the calendar entry moves (no second copy). After the time change, everyone shows No reply again and the buttons in older emails say the invite was updated." ),
+				'INV-09' => array( 'Cancel a meeting', 'admin', array( 'In Portal admin › Meetings press Cancel meeting and confirm.', "Check an invitee's inbox and calendar." ), 'Everyone invited gets a "Cancelled" email, the meeting is removed from their calendar and from the portal calendar, and the admin list shows Cancelled. Deleting an upcoming meeting does the same.' ),
+				'INV-10' => array( 'Invites in the Activity Log', 'admin', array( 'Open Portal admin › Activity Log and pick Meetings.' ), 'Invites sent, updated invites, reminders, cancellations and replies by email are listed with who and when.' ),
+			) ),
 			'docs'    => array( __( 'Documents and sections', 'bdaci-portal-access' ), __( 'Upload screen: Portal admin › Sections & Uploads.', 'bdaci-portal-access' ), array(
 				'DOC-01' => array( 'Upload by dragging, pasting and browsing', 'admin', array( 'Drag a PDF onto the dotted box.', 'Copy a file or screenshot and press Ctrl+V / ⌘+V.', 'Click the box and pick a file.' ), 'Each method adds the file to the upload list. Files over 2 MB or of the wrong type are refused with a message.' ),
 				'DOC-02' => array( 'Upload several files at once', 'admin', array( 'Add 3 files, pick a section and who can open them, press Upload.' ), 'All 3 are uploaded and each is titled from its file name.' ),
@@ -321,6 +333,10 @@ class BDACI_PA_QA {
 			$out[ $id ] = $meet;
 		}
 		$out['MEET-03'] = $out['HOME-04'];
+		foreach ( array( 'INV-01', 'INV-02', 'INV-03', 'INV-04', 'INV-05', 'INV-06', 'INV-07', 'INV-08', 'INV-09' ) as $id ) {
+			$out[ $id ] = $meet;
+		}
+		$out['INV-10'] = array( array( $portal, $adm, __( 'Activity Log', 'bdaci-portal-access' ) ), $a( 'log' ) );
 		foreach ( array( 'DOC-01', 'DOC-02', 'DOC-03', 'DOC-04', 'DOC-05', 'DOC-07', 'DOC-08', 'DOC-09', 'DOC-10', 'DEV-03' ) as $id ) {
 			$out[ $id ] = $docs;
 		}

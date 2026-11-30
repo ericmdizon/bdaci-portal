@@ -7,7 +7,7 @@ This plugin locks the BDACI Board & Committee Governance Portal on bdaci.com so 
 ## 1. Before you install
 
 1. **Back up the site** (your host's backup tool or a plugin like UpdraftPlus).
-2. **Make sure the site sends email.** Verification codes and password links go out by email. If the site doesn't send email reliably, install an SMTP plugin (for example WP Mail SMTP) and connect it to BDACI's Microsoft 365 or Google mailbox. Test it with that plugin's "send test email" button.
+2. **Make sure the site sends email.** Verification codes, password links and meeting invites go out by email. If the site doesn't send email reliably, install an SMTP plugin (for example WP Mail SMTP) and connect it to BDACI's Microsoft 365 or Google mailbox. Test it with that plugin's "send test email" button.
 3. **Use pretty permalinks.** Go to Settings → Permalinks and pick anything except "Plain" (for example "Post name"). The sign-in address and the Microsoft/Google redirect addresses depend on it.
 4. The site must use **HTTPS** (bdaci.com already does).
 
@@ -115,7 +115,8 @@ location ~* /wp-content/uploads/bdaci-portal-private-[a-z0-9]+/ { deny all; }
 1. **Add a meeting**: pick the group (Board, Education Committee, Finance Committee, or Other for events everyone sees), title, date, start and optional end time, location and optional Microsoft Teams link (must start with https://).
 2. Attach the **agenda, meeting package and minutes** from documents you've uploaded. You can add them later with **Edit**, for example the minutes after the meeting.
 3. The meeting appears on the **Calendar**, on **Meetings** and, if it's the next one, in the **Next meeting** card on the dashboard, only for the people invited. Board Members also see Finance Committee meetings, matching their access.
-4. Members answer **Attending / Regrets / Tentative**. The counts show on this screen; click **Replies** to see who said what. Unanswered meetings appear in each person's to-do list.
+4. Members answer **Attending / Regrets / Tentative** in the portal, or **Accept / Maybe / Decline** from the invite email (see 9f). The counts show on this screen; click **Invites & replies** to see who said what. Unanswered meetings appear in each person's to-do list.
+5. **Who is invited** and **Send invites now** (new in 2.13) send each invited person an email invite with a calendar file. See section 9f.
 
 ## 8. Sign-offs and the audit trail (BDACI Portal → Sign-off Audit Trail)
 
@@ -220,6 +221,38 @@ Or put the key in `wp-config.php` instead (see section 12).
 
 **Titles from file names.** In Sections & Uploads, adding a file fills **Title** from its name without the extension, with dashes and underscores as spaces: `Board-Minutes_Nov-2026.pdf` → *Board Minutes Nov 2026* (dashes inside dates such as 2026-11-30 are kept). The title stays editable, and a title you typed before adding the file is never replaced. With several files, each file in the list gets its own title box; any left blank are titled from the file name.
 
+## 9f. New in 2.13: meeting invites by email (like Outlook)
+
+**Tip first: use an SMTP plugin.** Invites go out through WordPress mail (`wp_mail`), so they work with any SMTP plugin. Without one, many hosts send from an unverified address and Outlook or Gmail may put invites in Junk or drop them. Install **WP Mail SMTP** (or FluentSMTP / Post SMTP), connect it to BDACI's Microsoft 365 or Google Workspace mailbox, set the *From* address to a real BDACI address (for example `portal@bdaci.com`) and use its **Send test email** button. Ask whoever manages the bdaci.com domain to check that SPF and DKIM are set for that mailbox. Then send yourself a test invite (QA Testing › INV-01, INV-02).
+
+**Sending invites.** On **Portal admin → Meetings**, the meeting form has **Who is invited (email invite with calendar file)**:
+- **By role**: Board, Education Committee, Finance Committee (tick any). Choosing a calendar group ticks its role for you; once you tick roles yourself, changing the group leaves them alone.
+- **Also invite individual people**: a searchable list of everyone active on Authorized Users. Individually invited people also see the meeting on their portal calendar, even if it is not their group.
+- **Send invites now** (ticked by default). Untick it to save quietly, for example while drafting.
+
+When you press **Add meeting** or **Save meeting** with it ticked, each invited person (only active people on Authorized Users) gets one email, and the message at the top says how many went out. You land on the meeting's **Invites & replies** page.
+
+**What the email contains.** A BDACI-branded HTML email (blue-to-green header) with the title, date, time with time zone (from WordPress **Settings → General → Timezone**; set it to *Toronto* so it reads "EST (America/Toronto)"), location and/or video link, the agenda (the meeting's *Agenda / notes* text and the name of the attached agenda document) and **Open the meeting documents in the portal**. There is a plain-text version for email programs that do not show HTML.
+
+**Calendar buttons.** A standard calendar invite is attached (`invite.ics`, METHOD:REQUEST, one fixed UID per meeting), so Outlook, Gmail and Apple Mail show their own **Accept / Tentative / Decline** and put the meeting in the calendar. Those built-in buttons email the reply to the organizer address (the **Help contact email** in Settings, else the site admin email); they do not update the portal.
+
+**Accept / Maybe / Decline in the email.** These buttons record the answer in the portal without signing in. Each is a signed link that works once for that person and that version of the invite. The link opens a short BDACI page with one **Confirm** button, then a confirmation. The extra click is on purpose: Microsoft 365 Safe Links and other email scanners open every link in an email, and without it they would answer "Accept" for everyone. Links stop working when the meeting is over or cancelled, when a newer invite replaced it, or if the person's access is revoked.
+
+**Invites & replies (admins).** Press **Invites & replies** on the Meetings list (or open the meeting from the calendar while signed in as a Portal Admin). Each invitee shows **Accepted, Maybe, Declined or No reply**, when they answered and whether by email or in the portal, and when the invite was sent (with how many emails and reminders). Buttons:
+- **Resend invite** next to each person (same calendar entry, so no duplicate in their calendar).
+- **Send reminder to non-responders** (only people with No reply get a "Reminder, please reply" email).
+The Meetings list shows the counts for every meeting. The Secretary (directory position containing "Secretary") can see the list but not the buttons.
+
+**Changes and cancellations.**
+- Changing the title, date, time, location, video link or agenda notes and saving with **Send invites now** ticked sends everyone an **Updated invitation** (same UID, higher SEQUENCE), so calendars move the existing entry. Saving with no visible change sends nothing.
+- A new **date or time** clears earlier answers so everyone replies again, as Outlook does. A new place keeps them.
+- People you take off the list get a cancellation for their calendar. People you add get a first invite.
+- **Cancel meeting** (Meetings list) sends everyone with an invite a cancellation (METHOD:CANCEL), removes it from the portal calendar and marks it *Cancelled* in the list. A cancelled meeting can't be edited; add a new one instead. **Delete** on an upcoming meeting also sends cancellations first.
+
+**Activity Log.** Under Meetings: *Meeting invite sent*, *Meeting invite sent again*, *Updated meeting invite sent*, *Meeting reply reminder sent*, *Meeting cancellation sent*, *Meeting cancelled* and *Replied to a meeting invite by email*, each with the person and the meeting.
+
+**Existing meetings.** Meetings added before 2.13 send nothing until you open them, check **Who is invited** and save with **Send invites now** ticked.
+
 ## 10. Microsoft 365 sign-in (Azure / Microsoft Entra)
 
 You need someone who can register apps in BDACI's Microsoft 365 tenant (a Global Admin or Application Developer).
@@ -270,7 +303,7 @@ define( 'BDACI_PA_UPDATE_TOKEN', 'paste-github-access-key-here' );
 3. Try "Sign in with Microsoft 365" and "Sign in with Google".
 4. Revoke the test person, refresh, and check that they are signed out.
 5. Hide a test page in **BDACI Portal → Sections & Uploads**, open it in the private window as a Board Member and check you get "page not found", then show it again.
-6. Add a test meeting, RSVP to it as the test person, and check the reply shows under **Replies**.
+6. Add a test meeting with **Send invites now** ticked and yourself invited. Check the invite in Outlook and Gmail (layout, calendar entry), press **Accept** in the email, and check the reply shows under **Invites & replies**.
 7. Upload a test document to New Director Orientation, open it as the test person and sign off. Check the confirmation email and the audit trail.
 8. As a Board Member without committee access, open Education Committee, click **Request access**, approve it as admin, and check the section opens.
 9. Check **BDACI Portal → Activity Log**.
@@ -285,6 +318,7 @@ define( 'BDACI_PA_UPDATE_TOKEN', 'paste-github-access-key-here' );
 * **Admins.** Site Administrators can always see the portal and keep using `wp-login.php` as usual.
 * **Uninstall.** Deleting the plugin keeps all data unless "Delete … when the plugin is deleted" is ticked in Settings. Private files are always kept.
 
+* **Meeting invites.** One row per person and meeting in `wp_bdaci_pa_invites` (status, calendar sequence, a random secret for the reply links, which links were used, send and reminder counts). Reply links are HMAC-signed with the site's auth salt; answers go into the RSVP table with `via` = email or portal. The `.ics` uses UTC times, a UID stored on the meeting and a SEQUENCE raised on each update or cancellation. The filter `bdaci_pa_invite_organizer` changes the organizer address.
 * **Portal data.** Meetings, RSVPs, access requests and sign-off events are kept in their own database tables (`wp_bdaci_pa_*`). Documents are private attachments with their sections, date and access stored as post meta. Uploaded profile photos are private too and served only to signed-in members.
 
 ## Still to decide
