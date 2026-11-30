@@ -388,7 +388,8 @@ r=portal_post(sb, sb.get(P+'/my-profile/').text, 'photo', {'mode':'initials'})
 check('back to initials', php(f'echo get_user_meta({uid},"bdaci_avatar",true);').strip()=='')
 r=portal_post(sb, sb.get(P+'/my-profile/').text, 'profile', {'phone':'613-555-0100','show_phone':'1'})
 r=s2.get(P+'/leadership/'); check('shared phone on leadership', '613-555-0100' in r.text)
-# support
+# support (clear the hourly limit so the suite can be re-run)
+php('global $wpdb; $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE \'%bdaci_pa_help_%\'");')
 r=sb.get(P+'/support/'); r=portal_post(sb, r.text, 'help', {'topic':'access','message':'Cannot open the agenda'})
 check('support message emailed', 'Cannot open the agenda' in open(WP+'/wp-content/mail.log').read().splitlines()[-1])
 # directory details (admin)
@@ -667,6 +668,168 @@ r=sb.get(P+'/'); m=re.search(r'<a [^>]*data-view="'+sd+r'"[^>]*>', r.text)
 check('no sign-off asked once turned off', not m or 'data-sign=' not in m.group(0))
 r=sb.get(P+'/new-director-orientation/'); check('viewer on sign-off page lists pack documents', 'data-so-open' in r.text and 'data-view=' in r.text)
 h=s4.get(P+'/?manage=docs').text; n=fnonce_with(h,'bdaci_pa_doc_edit',f'name="id" value="{sd}"'); s4.post(AP,data={'action':'bdaci_pa_doc_edit','_wpnonce':n,'_bdaci_front':'1','id':sd,'do':'delete'})
+
+# ======================= v2.12 remember browser, saved signature, Activity Log page, upload titles =======================
+import time as _t
+TE='trust@example.org'; TP='TessPass!2345xyz'
+php('$e="'+TE+'"; $u=get_user_by("email",$e); if(!$u){ $uid=wp_insert_user(array("user_login"=>"tess","user_email"=>$e,"user_pass"=>"'+TP+'","display_name"=>"Tess Trust","first_name"=>"Tess","last_name"=>"Trust","role"=>"")); } else { $uid=$u->ID; wp_set_password("'+TP+'",$uid); } $r=BDACI_PA_Members::get_by_email($e); if(!$r){ $id=BDACI_PA_Members::add($e,"Tess Trust",array("board")); } else { $id=$r->id; } BDACI_PA_Members::update($id,array("user_id"=>$uid,"status"=>"active","roles"=>array("board"))); delete_user_meta($uid,"_bdaci_pa_trusted"); delete_user_meta($uid,"_bdaci_pa_saved_sig"); delete_option("bdaci_pa_log_roles"); $s=BDACI_PA_Settings::all(); $s["trust_days"]=30; update_option("bdaci_pa_settings",$s);')
+tid=php('echo get_user_by("email","'+TE+'")->ID;').strip()
+def codes_sent(to): return sum(1 for l in open(WP+'/wp-content/mail.log') if json.loads(l)['to']==to and 'verification code' in json.loads(l)['subject'])
+def tlogin(ses, trust=None):
+    r=login_pw(ses, TE, TP)
+    if 'name="code"' not in r.text: return r, False
+    d={'code':last_code(TE),'bdaci_step':'code','_bdaci_nonce':nonce(r.text,'code')}
+    if trust: d['trust_device']='1'
+    return ses.post(L,data=d,allow_redirects=False), True
+def browser_with(cookie):
+    n=requests.Session()
+    if cookie: n.cookies.set('bdaci_pa_trust', cookie)
+    return n
+ta=requests.Session(); r=login_pw(ta, TE, TP)
+check('code step offers "Remember this browser for 30 days", ticked', re.search(r'<input type="checkbox" name="trust_device" value="1" checked>', r.text) is not None and 'Remember this browser for 30 days' in r.text and 'shared or public computer' in r.text)
+r=ta.post(L,data={'code':last_code(TE),'bdaci_step':'code','_bdaci_nonce':nonce(r.text,'code'),'trust_device':'1'},allow_redirects=False)
+ck=ta.cookies.get('bdaci_pa_trust') or ''
+check('correct code + Remember sets the signed browser cookie', r.status_code==302 and len(ck.split('.'))==4 and ck.split('.')[0]==tid, ck[:30])
+check('remembered for 30 days', ck and abs(int(ck.split('.')[2])-(_t.time()+30*86400))<300)
+check('cookie is HttpOnly', any(c.name=='bdaci_pa_trust' and c.has_nonstandard_attr('HttpOnly') for c in ta.cookies))
+check('remembered browser listed for the person', php('echo count(BDACI_PA_Trust::devices('+tid+'));').strip()=='1')
+check('device_trusted logged', 'device_trusted' in php('global $wpdb; echo implode(",", $wpdb->get_col("SELECT event FROM {$wpdb->prefix}bdaci_pa_log ORDER BY id DESC LIMIT 3"));'))
+n0=codes_sent(TE); tb=browser_with(ck); r,asked=tlogin(tb)
+check('same browser later: signed in without a code', not asked and r.status_code==302 and codes_sent(TE)==n0, (r.status_code, asked))
+check('...and lands in the portal', 'Tess Trust' in tb.get(P+'/').text)
+check('skipped code logged as remembered browser', 'code_skipped_trusted' in php('global $wpdb; echo implode(",", $wpdb->get_col("SELECT event FROM {$wpdb->prefix}bdaci_pa_log ORDER BY id DESC LIMIT 3"));'))
+r,asked=tlogin(requests.Session()); check('another browser still asks for the code', asked)
+parts=ck.split("."); bb=browser_with('.'.join([parts[0],parts[1],str(int(parts[2])+86400*60),parts[3]])); r,asked=tlogin(bb); check('tampered expiry ignored (code asked)', asked)
+bb=browser_with('.'.join([parts[0],'A'*32,parts[2],parts[3]])); r,asked=tlogin(bb); check('tampered device ignored (code asked)', asked)
+r=login_pw(browser_with(ck),'board@example.org','BoardPass!2345xyz'); check("one person's remembered browser does not skip the code for someone else", 'name="code"' in r.text)
+r=login_pw(browser_with(ck),TE,'wrong-password'); check('remembered browser still needs the right password', 'incorrect' in r.text)
+r=login_pw(ta,TE,TP); r=ta.post(L,data={'code':last_code(TE),'bdaci_step':'code','_bdaci_nonce':nonce(r.text,'code')},allow_redirects=False) if 'name="code"' in r.text else r
+# Password change ends it.
+php('wp_set_password("'+TP+'",'+tid+');'); r,asked=tlogin(browser_with(ck)); check('password change ends remembered browsers', asked)
+r,asked=tlogin(tc:=requests.Session(), trust=True); ck=tc.cookies.get('bdaci_pa_trust') or ''
+php('$r=BDACI_PA_Members::get_by_email("'+TE+'"); BDACI_PA_Members::update($r->id,array("status"=>"revoked")); BDACI_PA_Members::update($r->id,array("status"=>"active"));')
+check('revoking access clears remembered browsers', php('echo count(BDACI_PA_Trust::devices('+tid+'));').strip()=='0')
+r,asked=tlogin(browser_with(ck)); check('...so the code is asked again after access is restored', asked)
+# Trust turned off in Settings.
+php('$s=BDACI_PA_Settings::all(); $s["trust_days"]=0; update_option("bdaci_pa_settings",$s);')
+r=login_pw(requests.Session(), TE, TP); check('Settings 0 days: no Remember box', 'name="code"' in r.text and 'trust_device' not in r.text)
+php('$s=BDACI_PA_Settings::all(); $s["trust_days"]=30; update_option("bdaci_pa_settings",$s);')
+r=s4.get(B+'/wp-admin/admin.php?page=bdaci-portal-settings'); check('Settings has "Remember a browser for (days)"', 'name="trust_days"' in r.text and 'value="30"' in r.text)
+# Sign out of all devices (from My profile).
+t1=requests.Session(); tlogin(t1, trust=True); t2=requests.Session(); tlogin(t2)
+r=t1.get(P+'/my-profile/')
+check('My profile shows Sign-in & security with this browser remembered', 'Sign-in &amp; security' in r.text and 'Remembered' in r.text and 'Forget this browser' in r.text and 'Sign out of all devices' in r.text, r.status_code)
+r=portal_post(t1, r.text, 'security', {'mode':'everywhere'})
+check('Sign out of all devices returns to sign-in with a message', 'signed out on all your devices' in r.text, r.url)
+check('...other sessions are signed out', t2.get(P+'/', allow_redirects=False).status_code==302)
+check('...this session is signed out', t1.get(P+'/', allow_redirects=False).status_code==302)
+check('...remembered browsers cleared and logged', php('echo count(BDACI_PA_Trust::devices('+tid+'));').strip()=='0' and 'signed_out_everywhere' in php('global $wpdb; echo implode(",", $wpdb->get_col("SELECT event FROM {$wpdb->prefix}bdaci_pa_log ORDER BY id DESC LIMIT 4"));'))
+# Forget this browser.
+t1=requests.Session(); tlogin(t1, trust=True); h=t1.get(P+'/my-profile/').text
+fn=re.search(r'name="mode" value="forget"', h) is not None
+r=t1.post(AP,data={'action':'bdaci_pa_portal','do':'security','mode':'forget','_bdaci_nonce':nonce(h,'security')},headers={'Referer':P+'/my-profile/'})
+check('Forget this browser', fn and 'no longer remembered' in r.text and php('echo count(BDACI_PA_Trust::devices('+tid+'));').strip()=='0')
+# Admin: Sign out of all devices on Authorized Users.
+t1=requests.Session(); tlogin(t1, trust=True)
+h=s4.get(P+'/?manage=users').text; rid=php('echo BDACI_PA_Members::get_by_email("'+TE+'")->id;').strip()
+check('Authorized Users offers Sign out of all devices', 'Sign out of all devices' in h)
+n=fnonce_with(h,'bdaci_pa_member_action',f'name="id" value="{rid}"><input type="hidden" name="do" value="signout_all"')
+r=s4.post(AP,data={'action':'bdaci_pa_member_action','_wpnonce':n,'_bdaci_front':'1','id':rid,'do':'signout_all'})
+check('admin signs a person out everywhere', 'signed out on every device' in r.text and t1.get(P+'/', allow_redirects=False).status_code==302 and php('echo count(BDACI_PA_Trust::devices('+tid+'));').strip()=='0', re.findall(r'notice-bar[^>]*>([^<]*)', r.text))
+r=s4.get(B+'/wp-admin/admin.php?page=bdaci-portal'); check('wp-admin Authorized Users has it too', 'value="signout_all"' in r.text)
+r=sb.post(AP,data={'action':'bdaci_pa_member_action','_wpnonce':n,'id':rid,'do':'signout_all'}); check('members cannot sign others out', r.status_code==403 or 'permission' in r.text)
+
+# --- Saved signature
+tt=requests.Session(); tlogin(tt)
+def mkdoc(title):
+    h=s4.get(P+'/?manage=docs').text; n=fnonce(h,'bdaci_pa_doc_upload')
+    s4.post(AP,data={'action':'bdaci_pa_doc_upload','_wpnonce':n,'_bdaci_front':'1','title':title,'doc_date':today,'sections[]':['policies'],'sections_sent':'1','who[]':['board'],'ask_sign':'1','sign_statement':''},files=[('bdaci_file[]',(title.replace(' ','-')+'.pdf',b'%PDF-1.4\n%'+title.encode()+b'\n','application/pdf'))])
+    return php('$d=get_posts(array("post_type"=>"attachment","post_status"=>"inherit","numberposts"=>1,"orderby"=>"ID","order"=>"DESC","bdaci_pa_all"=>true,"suppress_filters"=>true)); echo $d[0]->ID;').strip()
+def tsign(doc, data):
+    h=tt.get(P+'/').text; tt.get(B+f'/?bdaci_doc={doc}')
+    d={'action':'bdaci_pa_portal','do':'docsign','_bdaci_nonce':re.search(r'"docsign":"([0-9a-f]+)"',h).group(1),'doc':doc,'ack':'1'}; d.update(data)
+    return tt.post(AP,data=d,headers={'Referer':P+'/'})
+d1=mkdoc('Saved Sig Policy A'); d2=mkdoc('Saved Sig Policy B'); d3=mkdoc('Saved Sig Policy C'); d4=mkdoc('Saved Sig Policy D')
+h=tt.get(P+'/').text.replace('\\"','"')
+check('sign-off form offers "Save this signature for next time"', 'name="sig_save"' in h and 'Save this signature for next time' in h and 'data-sig-mode="saved"' not in h)
+r=tsign(d1,{'sig_how':'typed','sig_name':'Tess T. Trust','sig_save':'1'})
+sv=json.loads(php('echo wp_json_encode(get_user_meta('+tid+',"_bdaci_pa_saved_sig",true));').strip() or 'null')
+check('typed signature saved for next time', sv and sv.get('how')=='typed' and sv.get('name')=='Tess T. Trust', sv)
+h=tt.get(P+'/').text
+check('next time the saved signature is ready (default tab)', 'data-sig-mode=\\"saved\\" aria-pressed=\\"true\\"' in h or 'data-sig-mode="saved" aria-pressed="true"' in h, re.findall(r'data-sig-mode[^ ]* aria-pressed[^ >]*', h)[:3])
+check('...with Change and Delete', 'data-sig-change' in h and 'data-sig-forget' in h and 'Tess T. Trust' in h)
+check('...and the save box offers to replace it', 'Replace my saved signature with this one' in h)
+r=tsign(d2,{'sig_how':'saved'})
+det=json.loads(php(f'echo wp_json_encode(BDACI_PA_Signoffs::doc_status({d2},{tid})["detail"]);').strip())
+check('signing with the saved signature is recorded in full in the audit trail', det.get('how')=='typed' and det.get('name')=='Tess T. Trust' and det.get('saved')==1 and det.get('statement') and det.get('ip'), det)
+r=s4.get(P+'/?manage=signoffs&pack=doc'); check('audit trail shows it', f'id="doc-{d2}"' in r.text and 'Tess T. Trust' in r.text)
+r=tsign(d3,{'sig_how':'drawn','sig_img':pngsig,'sig_save':'1'})
+sv=json.loads(php('echo wp_json_encode(get_user_meta('+tid+',"_bdaci_pa_saved_sig",true));').strip() or 'null')
+check('drawn signature can replace the saved one', sv and sv.get('how')=='drawn' and sv.get('img','').startswith('data:image/png;base64,'))
+h=tt.get(P+'/my-profile/').text; check('My profile shows the saved signature', 'My saved signature' in h and 'class="sig-img' in h and 'Delete saved signature' in h)
+check('saved signature is private (not on another member\'s pages)', sv.get('img','')[:200] not in sb.get(P+'/').text)
+r=tt.post(AP,data={'action':'bdaci_pa_portal','do':'sigdelete','_bdaci_nonce':re.search(r'name="do" value="sigdelete"><input type="hidden" name="_bdaci_nonce"[^>]*value="([^"]+)"',h).group(1) if re.search(r'name="do" value="sigdelete"><input type="hidden" name="_bdaci_nonce"[^>]*value="([^"]+)"',h) else nonce(h,'sigdelete')},headers={'Referer':P+'/my-profile/'})
+check('saved signature can be deleted', 'saved signature was deleted' in r.text and php('echo get_user_meta('+tid+',"_bdaci_pa_saved_sig",true) ? "y":"n";').strip()=='n')
+check('past sign-offs kept after deleting it', php(f'echo BDACI_PA_Signoffs::doc_status({d3},{tid})["signed"] ? "y":"n";').strip()=='y')
+r=tsign(d4,{'sig_how':'saved'}); check('saved signature cannot be used after deleting it', 'saved signature was deleted' in r.text and php(f'echo BDACI_PA_Signoffs::doc_status({d4},{tid})["signed"] ? "y":"n";').strip()=='n')
+check('saving and deleting are logged', all(e in php('global $wpdb; echo implode(",", $wpdb->get_col("SELECT event FROM {$wpdb->prefix}bdaci_pa_log ORDER BY id DESC LIMIT 12"));') for e in ['signature_saved','signature_deleted']))
+r=requests.post(AP,data={'action':'bdaci_pa_portal','do':'sigdelete','_bdaci_nonce':'x'}); check('signed-out visitors cannot touch signatures', r.status_code in (400,403,302,200) and 'deleted' not in r.text)
+
+# --- Activity Log page in the portal
+r=s4.get(P+'/?manage=log')
+check('Activity Log opens inside the portal', r.status_code==200 and 'class="log-table' in r.text and '<h1>Activity Log</h1>' in r.text)
+side=(re.search(r'<nav class="side".*?</nav>', r.text, re.S) or re.search('x','x')).group(0)
+check('side menu links to the portal Activity Log, not wp-admin', 'manage=log' in side and 'page=bdaci-portal-log' not in side and 'aria-current="page">Activity Log' in side)
+check('no link to wp-admin on the page', 'page=bdaci-portal-log' not in r.text and '/wp-admin/admin.php' not in re.sub(r'<script.*?</script>','',r.text,flags=re.S))
+check('breadcrumb and location shown', 'Where this page is' in r.text and re.search(r'Portal admin</[^>]+>\s*(<[^>]+>\s*)*Activity Log', r.text) is not None)
+check('filters: search, dates, type tabs and CSV', 'name="q"' in r.text and 'name="from"' in r.text and 'name="to"' in r.text and 'data-type="signin"' in r.text and 'data-log-export' in r.text)
+check('plain-language events with times', 'Signed in on a remembered browser' in r.text and re.search(r'\d{1,2}:\d{2} [AP]M', r.text) is not None)
+r=s4.get(P+'/?manage=log&type=signin'); evs=set(re.findall(r'<tr data-event="([a-z_]+)"', r.text))
+check('type tab filters (Sign-ins)', evs and evs <= {'login_success','code_sent','code_skipped_trusted','device_trusted','device_forgotten'}, evs)
+r=s4.get(P+'/?manage=log&q='+TE); rows=re.findall(r'<tr data-event=.*?</tr>', r.text, re.S)
+check('search by email', rows and all(TE in x or 'Tess Trust' in x for x in rows), len(rows))
+r=s4.get(P+'/?manage=log&q=remembered+browser'); evs=set(re.findall(r'<tr data-event="([a-z_]+)"', r.text)); check('search matches plain-language names', 'code_skipped_trusted' in evs, evs)
+r=s4.get(P+'/?manage=log&from=2099-01-01'); check('date range filters', 'Nothing matches these filters' in r.text)
+r=s4.get(P+'/?manage=log&q=%3Cscript%3Ealert(1)%3C/script%3E'); check('search text is escaped', '<script>alert(1)</script>' not in r.text)
+php('BDACI_PA_Log::add("support_message","x@example.org",0,"=HYPERLINK(\\"http://evil\\")");')
+r=s4.get(P+'/?manage=log&type=signin&q='+TE); lk=re.search(r'href="([^"]*export=csv[^"]*)"', r.text).group(1).replace('&amp;','&').replace('&#038;','&')
+c=s4.get(lk)
+check('CSV export of the filtered list', c.headers.get('Content-Type','').startswith('text/csv') and c.text.lstrip('\ufeff').splitlines()[0].replace('"','')=='Date,Time,What happened,Event code,Person,Email,Details,IP address' and TE in c.text and 'support_message' not in c.text, c.text[:200])
+c=s4.get(P+'/?manage=log&export=csv&_lognonce='+re.search(r'_lognonce=([0-9a-f]+)',lk).group(1)+'&q=HYPERLINK'); check('CSV neutralises spreadsheet formulas', "'=HYPERLINK" in c.text, c.text[-200:])
+c=s4.get(P+'/?manage=log&export=csv'); check('CSV needs a valid link', c.status_code==403)
+r=s4.get(P+'/?manage=log'); nn=re.findall(r'class="tabnum">(\d+)</span>', r.text)
+php('global $wpdb; for($i=0;$i<60;$i++){ BDACI_PA_Log::add("rsvp","pager@example.org",0,"p".$i); }')
+r=s4.get(P+'/?manage=log&q=pager@example.org'); check('pages of 50 with Older link', len(re.findall(r'<tr data-event=', r.text))==50 and 'Older' in r.text and 'Page 1 of 2' in r.text)
+r=s4.get(P+'/?manage=log&q=pager@example.org&pg=2'); check('page 2', len(re.findall(r'<tr data-event=', r.text))==10 and 'Newer' in r.text)
+# Who can see it
+r=sb.get(P+'/?manage=log'); side=(re.search(r'<nav class="side".*?</nav>', r.text, re.S) or re.search('x','x')).group(0)
+check('Board Member cannot see it by default', 'class="log-table' not in r.text and 'Activity Log' not in side)
+r=s4.get(P+'/?manage=log'); check('admins see Who can see this page', 'id="log-access"' in r.text and 'name="log_roles[]" value="board"' in r.text)
+ln=re.search(r'name="_lognonce" value="([^"]+)"', r.text).group(1)
+r=sb.post(P+'/?manage=log',data={'bdaci_log_access':'1','_lognonce':ln,'log_roles[]':['board']}); check('members cannot change who sees it', r.status_code==403 and php('echo implode(",",BDACI_PA_Activity::allowed_roles());').strip()=='')
+r=s4.post(P+'/?manage=log',data={'bdaci_log_access':'1','_lognonce':ln,'log_roles[]':['board','admin','x']})
+check('admin allows Board Members', 'Saved who can see the Activity Log' in r.text and php('echo implode(",",BDACI_PA_Activity::allowed_roles());').strip()=='board')
+r=sb.get(P+'/?manage=log'); side=(re.search(r'<nav class="side".*?</nav>', r.text, re.S) or re.search('x','x')).group(0)
+check('allowed Board Member sees it under Records', 'class="log-table' in r.text and 'Records' in side and 'manage=log' in side and 'id="log-access"' not in r.text)
+r=s2.get(P+'/?manage=log'); check('Education member still cannot', 'class="log-table' not in r.text)
+r=s4.post(P+'/?manage=log',data={'bdaci_log_access':'1','_lognonce':ln}); check('back to admins only', php('echo implode(",",BDACI_PA_Activity::allowed_roles());').strip()=='')
+r=sb.get(P+'/?manage=log&export=csv&_lognonce=x'); check('Board Member cannot export once removed', r.status_code==403)
+r=requests.get(P+'/?manage=log', allow_redirects=False); check('signed-out visitors are sent to sign in', r.status_code==302 and 'portal-login' in r.headers.get('Location',''))
+r=s4.get(B+'/wp-admin/admin.php?page=bdaci-portal-log'); check('wp-admin Activity Log uses the same page and points to the portal', 'class="log-table' in r.text and 'Open it in the portal' in r.text)
+
+# --- Upload titles from file names
+h=s4.get(P+'/?manage=docs').text; n=fnonce(h,'bdaci_pa_doc_upload')
+check('upload help explains titles come from file names', 'Filled in from the file name' in h)
+def up(files, data=None):
+    h=s4.get(P+'/?manage=docs').text; n=fnonce(h,'bdaci_pa_doc_upload')
+    d={'action':'bdaci_pa_doc_upload','_wpnonce':n,'_bdaci_front':'1','doc_date':today,'sections[]':['policies'],'sections_sent':'1','who[]':['board']}; d.update(data or {})
+    s4.post(AP,data=d,files=[('bdaci_file[]',(f,b'%PDF-1.4\n%'+f.encode()+b'\n','application/pdf')) for f in files])
+    return php('$d=get_posts(array("post_type"=>"attachment","post_status"=>"inherit","numberposts"=>'+str(len(files))+',"orderby"=>"ID","order"=>"DESC","bdaci_pa_all"=>true,"suppress_filters"=>true)); echo wp_json_encode(array_reverse(wp_list_pluck($d,"post_title")));').strip()
+t=json.loads(up(['Board-Minutes_Nov-2026.pdf'],{'title':''}))
+check('one file, no title typed: "Board-Minutes_Nov-2026.pdf" becomes "Board Minutes Nov 2026"', t==['Board Minutes Nov 2026'], t)
+t=json.loads(up(['Board-Minutes_Nov-2026.pdf'],{'title':'My Own Title'})); check('a typed title is kept', t==['My Own Title'], t)
+t=json.loads(up(['Agenda_Jan-2027.pdf','Finance-Report_2026-11-30.pdf'],{'titles[]':['January Agenda','']}))
+check('several files: each gets its own title (blank ones from the file name, dates kept)', t==['January Agenda','Finance Report 2026-11-30'], t)
 
 # ======================= v2.10 updates from GitHub =======================
 BN='bdaci-portal-access/bdaci-portal-access.php'

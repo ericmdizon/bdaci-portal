@@ -42,7 +42,8 @@ Portal Admins don't need to go into WordPress admin for day-to-day work. When th
 
 * **Authorized Users**: access requests, add people (one at a time or many at once), change roles, approve, revoke, restore or remove, send set-password emails, and edit directory details.
 * **Sign-off Audit Trail**, **Sections & Uploads** and **Meetings**: the same screens as in WordPress admin, in the portal's look.
-* **Test data** (site administrators only) and a link to the **Activity Log**.
+* **Activity Log**: every sign-in, security alert, upload, sign-off and admin change, as a portal page (see section 9e).
+* **Test data** (site administrators only).
 
 Everything they do there is the same as doing it under **BDACI Portal** in WordPress admin, and both stay in step. Settings (sign-in options, Microsoft/Google keys) stay in WordPress admin for site administrators.
 
@@ -57,6 +58,7 @@ Everything they do there is the same as doing it under **BDACI Portal** in WordP
 | Portal name, welcome text, logo URL, brand color, help email | Branding for the sign-in page. Upload the logo in Media and paste its URL. |
 | Sign-in picture, headline, tagline | The left side of the sign-in page. It shows a built-in illustration of a board meeting by default. To use a photo instead, upload it in Media and paste its URL; it is tinted blue-green so the text stays readable. **Preview the sign-in page** shows it while you are signed in. |
 | Email + password sign-in | Keep "require a 6-digit code" **on**. |
+| Remember a browser for (days) | **30** by default. After the emailed code, people can tick **Remember this browser** and are not asked for a code in that browser again for this many days (up to 90). **0** asks every time. See section 9e. |
 | Minimum password length | 12 by default. Passwords also need 3 of: lowercase, uppercase, numbers, symbols. |
 | Portal layout | Leave **on**. Turning it off shows portal pages in the normal site theme instead (no dashboard, calendar or side menu). |
 | Portal fonts | Loads Ubuntu and Open Sans from Google Fonts. Turn off if the site already loads them or you prefer not to use Google Fonts. |
@@ -150,7 +152,7 @@ Site administrators get a **Test data** screen for trying the portal before laun
 **Ask people to sign off on a document.**
 1. When uploading, or later from **Edit, rename or move** on the document, tick **Ask people to sign off after reading it**. Optionally change the statement people confirm (default: *I have read and understood "title".*).
 2. Everyone who can open that document gets a **Sign-off** item on their Home to-do list.
-3. In the viewer, a folded bar at the bottom says **Sign off on this document** with a **Sign now** button, so the document stays easy to read. They tick the statement and sign by typing their name (shown in script) or drawing a signature.
+3. In the viewer, a folded bar at the bottom says **Sign off on this document** with a **Sign now** button, so the document stays easy to read. They tick the statement and sign. The **Type** tab is the default and already shows their first and last name as a signature in a script font; they can change the name (**Use my name** puts it back) or choose **Draw** to sign by hand.
 4. If they try to close the viewer (✕, Esc or clicking outside) without signing, it asks first: **Sign now** or **Close, sign later**.
 5. They get a confirmation email and a printable receipt with the signature. The document then shows a **Signed** pill.
 
@@ -196,6 +198,27 @@ New versions of the plugin are published as releases in the private GitHub repos
 Or put the key in `wp-config.php` instead (see section 12).
 
 **Publishing a new version** (for whoever maintains the code): raise the version number in the plugin header and `BDACI_PA_VERSION`, add a changelog entry to `readme.txt`, and merge to `main`. A GitHub Action builds `bdaci-portal-access.zip` and publishes release `vX.Y.Z` with the changelog as notes; sites pick it up at their next check. Sites still on 2.9.1 or older don't have the updater yet, so install 2.10.0 on them by uploading the zip once.
+
+## 9e. New in 2.12: remembered browsers, saved signatures, Activity Log page, titles from file names
+
+**Remember this browser (30 days).** On the emailed-code step there is a ticked box, **Remember this browser for 30 days so I'm not asked for a code** (with a reminder to untick it on a shared computer). After a correct code, the browser keeps a secure, signed cookie tied to that person and that browser. Next time they still enter their email and password, but the code step is skipped. Another browser, a private window or a different person still gets a code. The trust ends on its own after 30 days (Settings → *Remember a browser for*), and straight away when:
+- the person's password changes (reset link or profile),
+- a Portal Admin revokes their access (restoring access does not bring it back),
+- anyone uses **Sign out of all devices**.
+
+**Sign out of all devices.** Members find it on **My profile → Sign-in & security**, which also lists their remembered browsers (with dates) and has **Forget this browser**. Portal Admins find it on **Authorized Users** (open **Edit** on the person; also on the WordPress admin list). It ends every session and every remembered browser for that person; they need a code on each browser next time. Each step is in the Activity Log.
+
+**Save my signature.** When signing off in the document viewer (or on Orientation / Quality Assurance), people can tick **Save this signature for next time** under a typed or drawn signature. Next time, the sign-off box opens on **My saved signature**, showing it ready to use: they tick the statement and press Sign off. **Change** switches to Type/Draw (tick **Replace my saved signature with this one** to keep the new one); **Delete saved signature** removes it. My profile also shows it with a Delete button. The saved signature is stored privately on the person's own account (no one else sees or can use it), and every sign-off is still recorded in full in the audit trail with the date, time, statement and signature.
+
+**Activity Log page in the portal.** **Portal admin → Activity Log** (address `<portal home>?manage=log`) shows the log in the portal's look, with no trip to WordPress admin:
+- Type tabs with counts: Sign-ins, Security alerts, Documents, Sign-offs, People & access, Meetings, Settings & system.
+- Search (name, email, document, IP address or what happened) and a From/To date range.
+- Plain-language entries ("Signed in on a remembered browser") with date and time in the site's time zone, 50 per page with Newer/Older.
+- **Export CSV** of exactly what is filtered (opens in Excel; formula-looking text is neutralised).
+- **Who can see this page**: Portal Admins always. Tick Board Member, Education Committee Member and/or Finance Committee Member to let those roles read and export it; they see **Records → Activity Log** in their side menu. Only Portal Admins can change this.
+- The top of the page says where it is (*Portal › side menu › Portal admin › Activity Log*). WordPress admin → BDACI Portal → Activity Log shows the same page with a link to the portal version.
+
+**Titles from file names.** In Sections & Uploads, adding a file fills **Title** from its name without the extension, with dashes and underscores as spaces: `Board-Minutes_Nov-2026.pdf` → *Board Minutes Nov 2026* (dashes inside dates such as 2026-11-30 are kept). The title stays editable, and a title you typed before adding the file is never replaced. With several files, each file in the list gets its own title box; any left blank are titled from the file name.
 
 ## 10. Microsoft 365 sign-in (Azure / Microsoft Entra)
 

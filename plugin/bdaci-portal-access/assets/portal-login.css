@@ -90,3 +90,5 @@ body.bdaci-login { min-height: 100vh; background: var(--bdaci-bg); color: var(--
 }
 .bdaci-card a.bdaci-btn { color: var(--bdaci-text); }
 @media (max-width: 900px) { .bdaci-badge { display: none; } }
+/* v2.12: remember this browser */
+.bdaci-form .bdaci-hint { margin: 4px 0 0 28px; font-size: .85rem; color: #5b6b7a; }

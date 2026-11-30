@@ -17,3 +17,9 @@
 .bdaci-queue .bdaci-ext.jpg, .bdaci-queue .bdaci-ext.jpeg, .bdaci-queue .bdaci-ext.png { background: #7a4e9a; }
 .bdaci-queue .bdaci-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .bdaci-queue .bdaci-size { color: #646970; white-space: nowrap; }
+/* v2.12: a title per file when several are queued */
+.bdaci-queue li.has-title { flex-wrap: wrap; }
+.bdaci-queue .bdaci-row-title { flex: 1 1 100%; display: flex; gap: 8px; align-items: center; padding-left: 54px; }
+.bdaci-queue .bdaci-row-title span { font-size: 12px; color: #646970; }
+.bdaci-queue .bdaci-row-title input { flex: 1; min-width: 0; min-height: 34px; padding: 4px 8px; border: 1px solid #8c8f94; border-radius: 4px; font: inherit; }
+.bdaci-title-multi input[disabled] { background: #f6f7f7; }

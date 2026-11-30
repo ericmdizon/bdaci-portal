@@ -253,6 +253,7 @@ class BDACI_PA_Members {
 			BDACI_PA_Roles::sync_user( $user_id, self::clean_roles( $row->roles ) );
 		} else {
 			BDACI_PA_Roles::sync_user( $user_id, array() );
+			BDACI_PA_Trust::forget_all( $user_id, 'access ' . $row->status ); // Remembered browsers end with access.
 			// Sign the person out everywhere, unless it is a staff/admin account that keeps its own access.
 			if ( ! user_can( $user_id, 'edit_posts' ) ) {
 				WP_Session_Tokens::get_instance( $user_id )->destroy_all();

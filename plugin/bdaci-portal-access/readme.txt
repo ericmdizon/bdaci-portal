@@ -1,7 +1,7 @@
 === BDACI Portal Access ===
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 2.11.1
+Stable tag: 2.12.0
 License: GPLv2 or later
 
 Restricts the BDACI Board & Committee Governance Portal to authorized users.
@@ -26,6 +26,18 @@ Shortcodes:
 See SETUP-GUIDE.md for installation and Microsoft/Google setup.
 
 == Changelog ==
+
+= 2.12.0 =
+* Remember this browser: after the emailed code, people can tick "Remember this browser" and are not asked for a code there again for 30 days (Settings: Remember a browser for, 0 to 90 days). Signed cookie tied to the person and the browser; it ends when the password changes, access is revoked or they sign out of all devices.
+* Sign out of all devices: on My profile (Sign-in & security, with the list of remembered browsers and Forget this browser) and for each person under Authorized Users.
+* Saved signature: "Save this signature for next time" when signing off (typed or drawn). Next time it is ready under My saved signature, with Change and Delete. Kept privately per person; every sign-off is still recorded in the audit trail. Also shown on My profile.
+* Activity Log is now a portal page (Portal admin > Activity Log) in the portal style with type tabs, search, date range, pages of 50 and CSV export. Portal Admins always see it; other roles only if an admin ticks them under Who can see this page (they get Records > Activity Log in the side menu). No link to WordPress admin.
+* Sections & Uploads: the Title is filled in from the file name (no extension, dashes and underscores as spaces) and stays editable; a title already typed is kept. With several files, each gets its own title field.
+* QA Testing page and tests cover all of the above.
+
+= 2.11.2 =
+* Signatures: the Type tab is the default and already shows the member's first and last name as a signature in a script font. They can change the name (Use my name puts it back) or switch to Draw.
+* Bundled script font Great Vibes (SIL Open Font License) so signatures look the same on every computer, including on receipts.
 
 = 2.11.1 =
 * Document viewer: removed the Download and Print buttons, and the browser's own PDF toolbar is hidden where supported. Word, Excel and PowerPoint files still offer a download, since browsers can't show them.

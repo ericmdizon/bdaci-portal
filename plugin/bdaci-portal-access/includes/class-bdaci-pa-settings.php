@@ -32,6 +32,7 @@ class BDACI_PA_Settings {
 			'support_email'           => '',
 			'mfa_password'            => 1,
 			'mfa_sso'                 => 0,
+			'trust_days'              => 30,
 			'board_sees_committee'    => 0,
 			'allow_requests'          => 1,
 			'notify_email'            => '',
@@ -96,6 +97,7 @@ class BDACI_PA_Settings {
 		$clean['support_email']        = sanitize_email( $raw['support_email'] ?? '' );
 		$clean['notify_email']         = sanitize_email( $raw['notify_email'] ?? '' );
 		$clean['min_password_length']  = max( 8, min( 64, absint( $raw['min_password_length'] ?? 12 ) ) );
+		$clean['trust_days']           = max( 0, min( 90, absint( $raw['trust_days'] ?? 30 ) ) );
 
 		foreach ( array( 'mfa_password', 'mfa_sso', 'board_sees_committee', 'allow_requests', 'ms_enabled', 'google_enabled', 'remove_data_on_uninstall', 'portal_layout', 'portal_fonts', 'portal_keep_theme_css', 'update_auto' ) as $flag ) {
 			$clean[ $flag ] = empty( $raw[ $flag ] ) ? 0 : 1;

@@ -71,6 +71,10 @@ $bdaci_blurb = $settings['signin_blurb'] ?? '';
 			<input id="bdaci-code" name="code" type="text" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" required autofocus>
 			<?php wp_nonce_field( 'bdaci_pa_code', '_bdaci_nonce' ); ?>
 			<input type="hidden" name="bdaci_step" value="code">
+			<?php if ( BDACI_PA_Trust::days() ) : ?>
+				<label class="bdaci-check"><input type="checkbox" name="trust_device" value="1" checked> <?php echo esc_html( sprintf( /* translators: %d: days */ _n( "Remember this browser for %d day so I'm not asked for a code", "Remember this browser for %d days so I'm not asked for a code", BDACI_PA_Trust::days(), 'bdaci-portal-access' ), BDACI_PA_Trust::days() ) ); ?></label>
+				<p class="bdaci-hint"><?php esc_html_e( 'Untick this on a shared or public computer.', 'bdaci-portal-access' ); ?></p>
+			<?php endif; ?>
 			<button type="submit" class="bdaci-btn bdaci-btn-primary"><?php esc_html_e( 'Verify and sign in', 'bdaci-portal-access' ); ?></button>
 		</form>
 		<form method="post" action="<?php echo esc_url( BDACI_PA_Login::url() ); ?>" class="bdaci-inline">

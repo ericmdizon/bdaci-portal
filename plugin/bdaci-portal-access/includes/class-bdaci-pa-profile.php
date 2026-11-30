@@ -235,6 +235,29 @@ class BDACI_PA_Profile {
 	}
 
 	/**
+	 * Sign-in & security on My profile: forget this browser, or sign out of all devices.
+	 *
+	 * @param int $user_id User.
+	 */
+	public static function handle_security( $user_id ) {
+		$mode = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified in BDACI_PA_Portal::handle().
+		if ( 'forget' === $mode ) {
+			BDACI_PA_Trust::forget_this( $user_id );
+			$u = get_userdata( $user_id );
+			BDACI_PA_Log::add( 'device_forgotten', $u ? $u->user_email : '', $user_id, BDACI_PA_Trust::label() );
+			BDACI_PA_Portal::flash( __( 'This browser is no longer remembered. You will be asked for an emailed code next time you sign in here.', 'bdaci-portal-access' ) );
+			return;
+		}
+		if ( 'everywhere' === $mode ) {
+			BDACI_PA_Trust::sign_out_everywhere( $user_id, $user_id );
+			BDACI_PA_Trust::drop_cookie();
+			wp_clear_auth_cookie();
+			wp_safe_redirect( BDACI_PA_Login::url( array( 'msg' => 'everywhere' ) ) );
+			exit;
+		}
+	}
+
+	/**
 	 * Rank of a position for sorting.
 	 *
 	 * @param string $pos Position.
