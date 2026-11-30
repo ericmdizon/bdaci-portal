@@ -601,3 +601,21 @@
 .bp .sig-namerow { display: flex; gap: 8px; align-items: center; }
 .bp .sig-namerow input { flex: 1; min-width: 0; }
 .bp .sig-hint { margin: 4px 0 0; }
+
+/* v2.12: saved signature, remembered browsers, activity log */
+.bp .btn-danger-text { color: var(--danger, #b42318); }
+.bp .sig-saved-box { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; padding: 8px 14px; min-height: 64px; display: flex; align-items: center; max-width: 420px; }
+.bp .sig-saved-box .sig-img { height: 60px; }
+.bp .sig-save { font-weight: 400; display: flex; gap: 8px; align-items: center; }
+.bp .sig-save[hidden] { display: none; }
+.bp .log-filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; gap: 12px; align-items: end; }
+.bp .log-filters .field input { width: 100%; }
+.bp .log-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.bp .log-tabs a { text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: .88rem; color: inherit; background: var(--surface); }
+.bp .log-tabs a[aria-current="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.bp .log-tabs .tabnum { opacity: .75; }
+.bp .log-table td { vertical-align: top; }
+.bp .log-table .ev-key { display: block; font-size: .78rem; opacity: .65; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.bp .log-pages { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 12px; }
+.bp .where-line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+@media (max-width: 782px) { .bp .log-filters { grid-template-columns: minmax(0, 1fr); } }

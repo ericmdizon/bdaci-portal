@@ -34,6 +34,7 @@ class BDACI_PA_Admin_Portal {
 			'bdaci-portal-person'    => 'person',
 			'bdaci-portal-test-data' => 'test',
 			'bdaci-portal-qa'        => 'qa',
+			'bdaci-portal-log'       => 'log',
 		);
 	}
 
@@ -129,6 +130,14 @@ class BDACI_PA_Admin_Portal {
 			self::$front = false;
 			return $h;
 		}
+		if ( 'log' === $key && BDACI_PA_Activity::can_view() ) {
+			self::$front = true;
+			ob_start();
+			BDACI_PA_Activity::page();
+			$h           = ob_get_clean();
+			self::$front = false;
+			return $h;
+		}
 		if ( ! current_user_can( 'bdaci_manage_portal' ) ) {
 			return '';
 		}
@@ -199,7 +208,7 @@ class BDACI_PA_Admin_Portal {
 			}
 			$edit  = '<details><summary class="small">' . ( BDACI_PA_Members::PENDING === $r->status ? esc_html__( 'Approve…', 'bdaci-portal-access' ) : esc_html__( 'Edit', 'bdaci-portal-access' ) ) . '</summary><div style="display:grid;gap:10px;margin-top:10px">';
 			$edit .= self::form_open( 'member_roles', 'bdaci_pa_member_roles_' . $r->id, 'style="display:grid;gap:8px"' ) . '<input type="hidden" name="id" value="' . (int) $r->id . '">' . $boxes( 'roles', $roles ) . '<div><button class="btn btn-sm btn-primary">' . ( BDACI_PA_Members::PENDING === $r->status ? esc_html__( 'Approve with these roles', 'bdaci-portal-access' ) : esc_html__( 'Save roles', 'bdaci-portal-access' ) ) . '</button></div></form>';
-			$edit .= '<div class="row-btns">' . ( BDACI_PA_Members::ACTIVE === $r->status ? $act( 'invite', __( 'Send set-password email', 'bdaci-portal-access' ) ) : '' ) . ( $r->user_id ? '<a class="btn btn-sm" href="' . esc_url( self::url( 'bdaci-portal-person&user=' . (int) $r->user_id ) ) . '">' . esc_html__( 'Directory details', 'bdaci-portal-access' ) . '</a> ' : '' ) . $act( 'delete', __( 'Remove from list', 'bdaci-portal-access' ) ) . '</div></div></details>';
+			$edit .= '<div class="row-btns">' . ( BDACI_PA_Members::ACTIVE === $r->status ? $act( 'invite', __( 'Send set-password email', 'bdaci-portal-access' ) ) : '' ) . ( BDACI_PA_Members::ACTIVE === $r->status && $r->user_id ? $act( 'signout_all', __( 'Sign out of all devices', 'bdaci-portal-access' ) ) : '' ) . ( $r->user_id ? '<a class="btn btn-sm" href="' . esc_url( self::url( 'bdaci-portal-person&user=' . (int) $r->user_id ) ) . '">' . esc_html__( 'Directory details', 'bdaci-portal-access' ) . '</a> ' : '' ) . $act( 'delete', __( 'Remove from list', 'bdaci-portal-access' ) ) . '</div></div></details>';
 			$p     = $pill[ $r->status ] ?? array( 'pill-muted', $r->status );
 			$t    .= '<tr><td><span class="who">' . ( $r->user_id ? BDACI_PA_Profile::avatar( (int) $r->user_id, 'av-sm' ) : '' ) . '<span><b>' . esc_html( $r->display_name ? $r->display_name : $r->email ) . '</b><br><span class="muted small">' . esc_html( $r->email ) . ( 'admin' !== $r->source ? ' · ' . esc_html( sprintf( /* translators: %s: provider */ __( 'requested via %s', 'bdaci-portal-access' ), ucfirst( $r->source ) ) ) : '' ) . '</span></span></span></td><td class="small">' . esc_html( $names ? implode( ', ', $names ) : '—' ) . '</td><td><span class="pill ' . esc_attr( $p[0] ) . '">' . esc_html( $p[1] ) . '</span></td><td class="tabnum small">' . esc_html( $r->last_login ? date_i18n( 'M j, Y', strtotime( get_date_from_gmt( $r->last_login ) ) ) : '—' ) . '</td><td>' . $btns . $edit . '</td></tr>';
 		}
@@ -531,7 +540,7 @@ class BDACI_PA_Admin_Portal {
 		$out  = self::form_open( 'doc_upload', 'bdaci_pa_doc_upload', 'enctype="multipart/form-data" class="panel" style="display:grid;gap:16px"' );
 		$out .= '<h2>' . esc_html__( 'Upload a document', 'bdaci-portal-access' ) . '</h2><p class="muted small" style="margin-top:-8px">' . esc_html__( 'Files uploaded here are private. They only open for signed-in people who are allowed to see them.', 'bdaci-portal-access' ) . '</p>';
 		$out .= '<div class="bdaci-dropzone" id="bdaci-dropzone" tabindex="0" role="button" aria-describedby="bdaci-dz-help" style="max-width:none"><span class="dashicons dashicons-upload" aria-hidden="true"></span><strong>' . esc_html__( 'Drag files here, or paste them', 'bdaci-portal-access' ) . '</strong><span id="bdaci-dz-help" class="description">' . wp_kses( __( 'Copy a file and press <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>⌘</kbd>+<kbd>V</kbd> on a Mac) anywhere on this page, or click here to browse. PDF, Word, Excel, PowerPoint, JPG, PNG, TXT or CSV.', 'bdaci-portal-access' ), array( 'kbd' => array() ) ) . ' ' . esc_html( sprintf( /* translators: %s: size */ __( 'Up to %s each.', 'bdaci-portal-access' ), size_format( wp_max_upload_size() ) ) ) . '</span><input type="file" id="bdaci-file" name="bdaci_file[]" multiple required accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.txt,.csv"></div><ul class="bdaci-queue" id="bdaci-queue" aria-live="polite" style="max-width:none"></ul>';
-		$out .= '<div class="grid3"><div class="field" style="grid-column:span 2"><label for="bdaci-title">' . esc_html__( 'Title', 'bdaci-portal-access' ) . '</label><input type="text" id="bdaci-title" name="title" placeholder="' . esc_attr__( 'e.g. Board Meeting Agenda – January 2027', 'bdaci-portal-access' ) . '"><span class="small muted">' . esc_html__( 'Used when you upload one file. With several files, each is titled from its file name.', 'bdaci-portal-access' ) . '</span></div><div class="field"><label for="bdaci-date">' . esc_html__( 'Document date', 'bdaci-portal-access' ) . '</label><input type="date" id="bdaci-date" name="doc_date" value="' . esc_attr( current_time( 'Y-m-d' ) ) . '"><span class="small muted">' . esc_html__( 'Today unless you change it, e.g. to the meeting date. Sorts the minutes archive by year. The upload time is recorded automatically.', 'bdaci-portal-access' ) . '</span></div></div>';
+		$out .= '<div class="grid3"><div class="field" style="grid-column:span 2"><label for="bdaci-title">' . esc_html__( 'Title', 'bdaci-portal-access' ) . '</label><input type="text" id="bdaci-title" name="title" placeholder="' . esc_attr__( 'e.g. Board Meeting Agenda – January 2027', 'bdaci-portal-access' ) . '"><span class="small muted">' . esc_html__( 'Filled in from the file name when you add a file (you can change it). With several files, each one gets its own title in the list above.', 'bdaci-portal-access' ) . '</span></div><div class="field"><label for="bdaci-date">' . esc_html__( 'Document date', 'bdaci-portal-access' ) . '</label><input type="date" id="bdaci-date" name="doc_date" value="' . esc_attr( current_time( 'Y-m-d' ) ) . '"><span class="small muted">' . esc_html__( 'Today unless you change it, e.g. to the meeting date. Sorts the minutes archive by year. The upload time is recorded automatically.', 'bdaci-portal-access' ) . '</span></div></div>';
 		$out .= '<div role="group" aria-labelledby="bdaci-sec-h"><div class="pick-h"><b id="bdaci-sec-h">' . esc_html__( 'Section', 'bdaci-portal-access' ) . '</b><span class="small muted">' . esc_html__( 'Pick one or more. The file appears in each one.', 'bdaci-portal-access' ) . '</span></div>' . self::section_picks( 'sections', array() ) . '<input type="hidden" name="sections_sent" value="1"></div>';
 		$out .= '<div role="group" aria-labelledby="bdaci-who-h"><div class="pick-h"><b id="bdaci-who-h">' . esc_html__( 'Who can open it', 'bdaci-portal-access' ) . '</b><span class="small muted">' . esc_html__( 'Pick one or more. Portal Admins can always open everything.', 'bdaci-portal-access' ) . '</span></div>' . self::who_picks( 'who', array( 'board' ) ) . '</div>';
 		$out .= self::shows_panel();

@@ -716,7 +716,58 @@ class BDACI_PA_Screens {
 		);
 		return BDACI_PA_Portal::head( __( 'My profile', 'bdaci-portal-access' ), __( 'Choose how you appear to other board and committee members.', 'bdaci-portal-access' ) ) .
 			'<section class="panel"><h2>' . esc_html__( 'Profile picture', 'bdaci-portal-access' ) . '</h2>' . $cur . '</section>' .
-			'<section class="panel" id="bp-presets"><div class="panel-h"><h2>' . esc_html__( 'Or pick a preset picture', 'bdaci-portal-access' ) . '</h2><span class="small muted" data-pf-count>' . self::e( sprintf( /* translators: %d: count */ __( '%d pictures', 'bdaci-portal-access' ), count( BDACI_PA_Profile::presets() ) ) ) . '</span></div>' . $presets . '</section>' . $details;
+			'<section class="panel" id="bp-presets"><div class="panel-h"><h2>' . esc_html__( 'Or pick a preset picture', 'bdaci-portal-access' ) . '</h2><span class="small muted" data-pf-count>' . self::e( sprintf( /* translators: %d: count */ __( '%d pictures', 'bdaci-portal-access' ), count( BDACI_PA_Profile::presets() ) ) ) . '</span></div>' . $presets . '</section>' . $details .
+			'<div class="two">' . self::security_panel( $uid ) . self::signature_panel( $uid ) . '</div>';
+	}
+
+	/**
+	 * My profile: remembered browsers and "Sign out of all devices".
+	 *
+	 * @param int $uid User.
+	 * @return string
+	 */
+	private static function security_panel( $uid ) {
+		$days  = BDACI_PA_Trust::days();
+		$until = BDACI_PA_Trust::this_browser_until( $uid );
+		$list  = BDACI_PA_Trust::devices( $uid );
+		$h     = '<section class="panel" id="bp-security"><h2>' . esc_html__( 'Sign-in & security', 'bdaci-portal-access' ) . '</h2>';
+		if ( $until ) {
+			$h .= '<p><span class="pill pill-ok">' . esc_html__( 'Remembered', 'bdaci-portal-access' ) . '</span> ' . esc_html( sprintf( /* translators: %s: date */ __( 'This browser will not ask for an emailed code until %s.', 'bdaci-portal-access' ), wp_date( 'M j, Y', $until ) ) ) . '</p>';
+		} elseif ( $days ) {
+			$h .= '<p class="muted">' . esc_html( sprintf( /* translators: %d: days */ __( 'This browser is not remembered. Tick "Remember this browser" after the emailed code to skip the code here for %d days.', 'bdaci-portal-access' ), $days ) ) . '</p>';
+		} else {
+			$h .= '<p class="muted">' . esc_html__( 'An emailed code is asked for every time you sign in with your password.', 'bdaci-portal-access' ) . '</p>';
+		}
+		if ( $list ) {
+			$h .= '<ul class="list small">';
+			foreach ( $list as $d ) {
+				$h .= '<li><div class="grow"><b>' . self::e( $d['label'] ?? '' ) . '</b><span class="muted">' . self::e( sprintf( /* translators: 1: date and time, 2: date */ __( 'Remembered %1$s · until %2$s', 'bdaci-portal-access' ), wp_date( 'M j, Y g:i A', (int) $d['created'] ), wp_date( 'M j, Y', (int) $d['expires'] ) ) ) . '</span></div></li>';
+			}
+			$h .= '</ul>';
+		}
+		$h .= '<div class="row-btns" style="margin-top:12px">';
+		if ( $until ) {
+			$h .= BDACI_PA_Portal::form( 'security', array( 'mode' => 'forget' ), '<button class="btn btn-sm" type="submit">' . esc_html__( 'Forget this browser', 'bdaci-portal-access' ) . '</button>', 'style="display:inline"' );
+		}
+		$h .= BDACI_PA_Portal::form( 'security', array( 'mode' => 'everywhere' ), '<button class="btn btn-sm btn-primary" type="submit" onclick="return confirm(\'' . esc_js( __( 'Sign out on every computer, phone and tablet, including this one? Each will ask for an emailed code next time.', 'bdaci-portal-access' ) ) . '\')">' . esc_html__( 'Sign out of all devices', 'bdaci-portal-access' ) . '</button>', 'style="display:inline"' );
+		return $h . '</div><p class="small muted" style="margin-top:10px">' . esc_html__( 'Use this if you signed in on a shared computer or lost a phone. Changing your password does the same for remembered browsers.', 'bdaci-portal-access' ) . '</p></section>';
+	}
+
+	/**
+	 * My profile: the saved signature.
+	 *
+	 * @param int $uid User.
+	 * @return string
+	 */
+	private static function signature_panel( $uid ) {
+		$s = BDACI_PA_Signoffs::saved_sig( $uid );
+		$h = '<section class="panel" id="bp-signature"><h2>' . esc_html__( 'My saved signature', 'bdaci-portal-access' ) . '</h2>';
+		if ( ! $s ) {
+			return $h . '<p class="muted">' . esc_html__( 'No saved signature yet. When you sign off on a document, tick "Save this signature for next time" and it will be ready to use.', 'bdaci-portal-access' ) . '</p></section>';
+		}
+		$h .= '<div class="sig-saved-box">' . BDACI_PA_Signoffs::signature_html( $s + array( 'name' => wp_get_current_user()->display_name ) ) . '</div>';
+		$h .= '<p class="small muted">' . esc_html( sprintf( /* translators: %s: date and time */ __( 'Saved %s. Only you can see and use it. Every sign-off is still recorded in the audit trail.', 'bdaci-portal-access' ), wp_date( 'M j, Y g:i A', (int) $s['saved'] ) ) ) . '</p>';
+		return $h . BDACI_PA_Portal::form( 'sigdelete', array(), '<button class="btn btn-sm" type="submit">' . esc_html__( 'Delete saved signature', 'bdaci-portal-access' ) . '</button>' ) . '</section>';
 	}
 
 	/**

@@ -76,8 +76,10 @@
       ctx.setTransform(d, 0, 0, d, 0, 0);
       ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#13315c';
     }
+    var saveBox = box.querySelector('[data-sig-savebox]');
     function mode(m) {
       how.value = m;
+      if (saveBox) saveBox.hidden = m === 'saved';
       box.querySelectorAll('[data-sig-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-sig-mode') === m ? 'true' : 'false'); });
       box.querySelectorAll('[data-sig-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-sig-pane') !== m; });
       if (m === 'drawn') size();
@@ -85,6 +87,22 @@
     }
     function clearErr() { var e = box.querySelector('.sig-err'); if (e) e.remove(); }
     box.querySelectorAll('[data-sig-mode]').forEach(function (b) { b.addEventListener('click', function () { mode(b.getAttribute('data-sig-mode')); }); });
+    var change = box.querySelector('[data-sig-change]');
+    if (change) change.addEventListener('click', function () { mode('typed'); if (name) name.focus(); });
+    var forget = box.querySelector('[data-sig-forget]');
+    if (forget) forget.addEventListener('click', function () {
+      if (!window.confirm(forget.getAttribute('data-confirm'))) return;
+      var V = window.bpView || {}, fd = new FormData();
+      fd.append('action', 'bdaci_pa_portal'); fd.append('do', 'sigdelete'); fd.append('_bdaci_nonce', forget.getAttribute('data-nonce')); fd.append('quiet', '1');
+      forget.disabled = true;
+      fetch(V.post || (box.closest('form') || {}).action, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error('fail');
+        dropSaved(box);
+        // Later sign-off forms in this page (document viewer) no longer offer the saved signature.
+        if (V.sig) { var t = document.createElement('div'); t.innerHTML = V.sig; var f = t.querySelector('[data-sig]'); if (f) { dropSaved(f); f.removeAttribute('data-sig-ready'); V.sig = t.innerHTML; } }
+        mode('typed');
+      }).catch(function () { forget.disabled = false; });
+    });
     var reset = box.querySelector('[data-sig-reset]');
     function sync() { if (prev) prev.textContent = name.value; if (reset) reset.hidden = name.value.trim() === (reset.getAttribute('data-name') || ''); }
     if (name) { name.addEventListener('input', function () { sync(); clearErr(); }); sync(); }
@@ -100,7 +118,7 @@
     }
     var form = box.closest('form');
     if (form) form.addEventListener('submit', function (e) {
-      var ok = how.value === 'drawn' ? !!img.value : (name && name.value.trim().length >= 2);
+      var ok = how.value === 'saved' ? true : how.value === 'drawn' ? !!img.value : (name && name.value.trim().length >= 2);
       if (!ok) {
         e.preventDefault(); clearErr();
         var m = document.createElement('p'); m.className = 'small sig-err'; m.setAttribute('role', 'alert');
@@ -109,6 +127,14 @@
         if (how.value === 'drawn') { if (cv) cv.focus(); } else if (name) name.focus();
       }
     });
+  }
+  // After the saved signature is deleted: remove its tab and pane, and reword the save box.
+  function dropSaved(f) {
+    f.querySelectorAll('[data-sig-mode="saved"],[data-sig-pane="saved"]').forEach(function (e) { e.remove(); });
+    var h = f.querySelector('input[name="sig_how"]'); if (h && h.value === 'saved') h.value = 'typed';
+    f.querySelectorAll('[data-sig-mode="typed"]').forEach(function (b) { b.setAttribute('aria-pressed', 'true'); });
+    f.querySelectorAll('[data-sig-pane="typed"]').forEach(function (p) { p.hidden = false; });
+    var sb = f.querySelector('[data-sig-savebox]'); if (sb) { sb.hidden = false; var sp = sb.querySelector('span[data-new]'); if (sp) sp.textContent = sp.getAttribute('data-new'); }
   }
   document.querySelectorAll('[data-sig]').forEach(initSig);
 

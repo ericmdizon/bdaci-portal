@@ -189,6 +189,10 @@ class BDACI_PA_QA {
 				'SIGN-10' => array( 'Portal pages need sign-in', 'out', array( 'In a private window, open the portal home page and a Governance page directly.' ), 'Each sends you to the sign-in page. After signing in you land on the page you asked for.' ),
 				'SIGN-11' => array( 'Private document links need sign-in', 'out', array( 'Copy a document link while signed in, then open it in a private window.' ), 'The file does not open. You are asked to sign in first.' ),
 				'SIGN-12' => array( 'Sign out', 'any', array( 'Click Sign out in the top bar (on a phone, in the menu).', 'Press the browser Back button.' ), 'You are signed out and Back does not show portal content.' ),
+				'SIGN-13' => array( 'Remember this browser for 30 days', 'board', array( 'Sign in with email and password. On the code step, leave "Remember this browser for 30 days" ticked and enter the code.', 'Sign out, then sign in again in the same browser.', 'Sign in from a different browser or a private window.' ), 'The second sign-in in the same browser goes straight to the portal with no code. The other browser still asks for a code. My profile › Sign-in & security says until when this browser is remembered.' ),
+				'SIGN-14' => array( 'Remembered browser ends after a password change', 'board', array( 'With a remembered browser, change your password (Forgot your password?).', 'Sign in again in that browser.' ), 'An emailed code is asked for again.' ),
+				'SIGN-15' => array( 'Sign out of all devices (My profile)', 'board', array( 'Sign in on two browsers (tick Remember on one).', 'In one, open My profile › Sign-in & security and press Sign out of all devices.', 'Click any link in the other browser, then sign in again in either.' ), 'Both are signed out. The next sign-in asks for an emailed code in each browser.' ),
+				'SIGN-16' => array( 'Admin signs someone out of all devices', 'admin', array( 'Open Authorized Users, open Edit on a member and press Sign out of all devices.', 'As that member, click any portal link.' ), 'The member is signed out right away and needs an emailed code next time. The Activity Log shows "Signed out of all devices".' ),
 			) ),
 			'access'  => array( __( 'Roles and access', 'bdaci-portal-access' ), __( 'Check that each role sees what it should, and only that.', 'bdaci-portal-access' ), array(
 				'ACC-01' => array( 'Board Member sees Board pages', 'board', array( 'Open Leadership, Governance & Core Documents, New Director Orientation and Quality Assurance.' ), 'All four open. Education and Finance Committee show Members only unless the person also has those roles.' ),
@@ -223,6 +227,7 @@ class BDACI_PA_QA {
 				'DOC-07' => array( 'Edit and delete a document', 'admin', array( "Change a document's title, sections and who can open it.", 'Delete a test document.' ), "Changes show on the member pages. The deleted file's link no longer opens." ),
 				'DOC-08' => array( 'Upload history and CSV', 'admin', array( 'Scroll to Upload history, filter by section, press Export CSV.' ), 'The history lists who uploaded what and when. The CSV opens in Excel with the same rows.' ),
 				'DOC-10' => array( 'Ask people to sign off on a document', 'admin', array( 'Upload a file and tick "Ask people to sign off after reading it". Add a statement.', 'Later, open Edit, rename or move on it and untick it.' ), 'The document list shows "Sign-off: 0 of N signed" and it appears on members\' to-do lists. Unticking stops asking but keeps the signatures already given.' ),
+				'DOC-11' => array( 'Title filled in from the file name', 'admin', array( 'Add one file named like Board-Minutes_Nov-2026.pdf.', 'Change the title, then add a second file.', 'Clear the queue, type a title first, then add a file.' ), 'The Title shows "Board Minutes Nov 2026" and can be edited. With two files, each has its own title field in the list (your edit kept). A title you typed first is never replaced.' ),
 				'DOC-09' => array( 'Add a new section', 'admin', array( 'Press + New section, name it, choose Board or Committees and who can see it, create it.' ), "The section appears in the side menu in the chosen group, with its own page, and as a card in the 'Sections you added' group." ),
 			) ),
 			'signoff' => array( __( 'Sign-offs', 'bdaci-portal-access' ), __( 'New Director Orientation and Quality Assurance.', 'bdaci-portal-access' ), array(
@@ -235,6 +240,8 @@ class BDACI_PA_QA {
 				'SO-07' => array( 'Sign off on a document in the viewer', 'board', array( 'Open a document that asks for a sign-off (it is on your Home to-do list).', 'Press Sign now, tick the statement, type your name and press Sign off.' ), 'A message confirms the sign-off, a confirmation email arrives, and the to-do item disappears. Opening the document again shows "Signed off" with a Print receipt link.' ),
 				'SO-08' => array( 'Draw a signature', 'board', array( 'On another document that asks for a sign-off, choose Draw and sign with the mouse or a finger.', 'Use Clear once, sign again and press Sign off.' ), 'The drawn signature is saved and shows in the Sign-off Audit Trail and on the receipt.' ),
 				'SO-09' => array( 'Closing without signing', 'board', array( 'Open a document that asks for a sign-off and press the X without signing.' ), 'You are asked "You haven\'t signed off yet" with Sign now or Close, sign later. Close, sign later closes it and the item stays on your to-do list.' ),
+				'SO-11' => array( 'Save my signature', 'board', array( 'Open a document that asks for a sign-off and press Sign now.', 'Type or draw your signature, tick "Save this signature for next time" and sign off.', 'Open another document that asks for a sign-off.' ), 'The second time, "My saved signature" is already selected and shows your signature. Pressing Sign off uses it, and the audit trail records the sign-off with the date, time and signature.' ),
+				'SO-12' => array( 'Change or delete the saved signature', 'board', array( 'In the sign-off box, press Change and sign differently with "Replace my saved signature" ticked.', 'Later, press Delete saved signature (or delete it on My profile).' ), 'The new signature replaces the old one. After deleting, the sign-off box starts on Type again, and past sign-offs stay in the audit trail.' ),
 				'SO-10' => array( 'Document sign-offs in the audit trail', 'admin', array( 'Open Portal admin › Sign-off Audit Trail › Document sign-offs.', 'Press Email a reminder, then Export CSV.' ), 'Each document lists who signed with date, time and signature, and who has not. Only people who have not signed get the reminder. The CSV has a Signature column.' ),
 			) ),
 			'admin'   => array( __( 'Running the portal (admins)', 'bdaci-portal-access' ), '', array(
@@ -245,6 +252,8 @@ class BDACI_PA_QA {
 				'ADM-05' => array( 'Sign-in page preview', 'admin', array( 'While signed in, open Settings › Preview the sign-in page.' ), "The sign-in page shows with a yellow preview bar, and its buttons don't do anything." ),
 				'ADM-06' => array( 'Test data add and clear', 'admin', array( 'Open Test data, press Add sample data twice, then clear it.' ), 'Each press adds more people, meetings and documents. Clearing removes only the test items.' ),
 				'ADM-07' => array( 'Same screens in WordPress admin', 'admin', array( 'Open BDACI Portal in the WordPress admin menu and try Authorized Users and Sections & Uploads.' ), 'The same screens work there and return you to WordPress admin after saving.' ),
+				'ADM-09' => array( 'Activity Log page in the portal', 'admin', array( 'Open Portal admin › Activity Log.', 'Try the type tabs, search for a name, set a date range, go to the next page and press Export CSV.' ), 'The log opens in the portal (no WordPress admin screen) with times in local time. Each filter narrows the list, and the CSV opens in Excel with the same rows.' ),
+				'ADM-10' => array( 'Who can see the Activity Log', 'admin', array( 'On Activity Log, open Who can see this page, tick Board Member and save.', 'Sign in as a Board Member, then untick it again.' ), 'The Board Member sees Records › Activity Log in the side menu and can read and export it, but cannot change who sees it. Without the tick it is not in their menu and the address shows nothing.' ),
 				'ADM-08' => array( 'QA Testing access', 'admin', array( 'On this page, open Who can see this page, give one member access and save.', 'Sign in as that member.' ), 'The member sees QA Testing in the side menu and can mark scenarios. Members without access get no menu item and are refused if they type the address.' ),
 			) ),
 			'profile' => array( __( 'My profile', 'bdaci-portal-access' ), '', array(
@@ -333,6 +342,16 @@ class BDACI_PA_QA {
 		$out['ADM-05']  = array( array_merge( $wpa, array( __( 'Settings', 'bdaci-portal-access' ), __( 'Preview the sign-in page', 'bdaci-portal-access' ) ) ), admin_url( 'admin.php?page=bdaci-portal-settings' ) );
 		$out['ADM-06']  = array( array( $portal, $adm, __( 'Test data', 'bdaci-portal-access' ) ), $a( 'test' ) );
 		$out['ADM-07']  = array( $wpa, admin_url( 'admin.php?page=bdaci-portal' ) );
+		$log            = array( array( $portal, $adm, __( 'Activity Log', 'bdaci-portal-access' ) ), $a( 'log' ) );
+		$out['ADM-09']  = $log;
+		$out['ADM-10']  = array( array( $portal, $adm, __( 'Activity Log', 'bdaci-portal-access' ), __( 'Who can see this page', 'bdaci-portal-access' ) ), $a( 'log' ) . '#log-access' );
+		$out['SIGN-13'] = $login;
+		$out['SIGN-14'] = $out['SIGN-06'];
+		$out['SIGN-15'] = array( array( $portal, __( 'Top bar', 'bdaci-portal-access' ), __( 'your name', 'bdaci-portal-access' ), $sc['profile'][0], __( 'Sign-in & security', 'bdaci-portal-access' ) ), $p( 'profile' ) . '#bp-security' );
+		$out['SIGN-16'] = $users;
+		$out['SO-11']   = $home;
+		$out['SO-12']   = $home;
+		$out['DOC-11']  = $docs;
 		$out['ADM-08']  = array( array( $portal, $adm, __( 'QA Testing', 'bdaci-portal-access' ), __( 'Who can see this page', 'bdaci-portal-access' ) ), $a( 'qa', array( 'view' => 'access' ) ) );
 		foreach ( array( 'PROF-01', 'PROF-02', 'PROF-03' ) as $id ) {
 			$out[ $id ] = $prof;

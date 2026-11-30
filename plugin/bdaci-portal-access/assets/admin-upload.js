@@ -11,8 +11,14 @@
 	var L = window.bdaciUpload || {};
 	var OK = [ 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'jpg', 'jpeg', 'png', 'txt', 'csv' ];
 	var files = [];
+	var meta = []; // Per file: { t: title, edited: typed by the person }.
+	var main = document.getElementById( 'bdaci-title' );
+	var mainEdited = false;
+	var mainWrap = main ? ( main.closest( '.field' ) || main.closest( 'td' ) ) : null;
+	var mainNote = null;
 
 	zone.classList.add( 'is-enhanced' );
+	if ( main ) { main.setAttribute( 'data-ph', main.placeholder ); }
 	input.removeAttribute( 'required' );
 
 	function ext( name ) {
@@ -27,7 +33,41 @@
 		function p( n ) { return String( n ).padStart( 2, '0' ); }
 		return d.getFullYear() + '-' + p( d.getMonth() + 1 ) + '-' + p( d.getDate() ) + ' ' + p( d.getHours() ) + '-' + p( d.getMinutes() ) + '-' + p( d.getSeconds() );
 	}
+	// "Board-Minutes_Nov-2026.pdf" -> "Board Minutes Nov 2026" (dashes between digits, as in dates, stay).
+	function niceTitle( name ) {
+		var t = String( name || '' ).replace( /\.[a-z0-9]{1,5}$/i, '' );
+		t = t.replace( /_/g, ' ' ).replace( /(\D)-|-(\D)/g, function ( m, a, b ) { return ( a || '' ) + ' ' + ( b || '' ); } );
+		t = t.replace( /(\D)-|-(\D)/g, function ( m, a, b ) { return ( a || '' ) + ' ' + ( b || '' ); } );
+		return t.replace( /\s+/g, ' ' ).trim();
+	}
+	if ( main ) {
+		main.addEventListener( 'input', function () {
+			mainEdited = main.value.trim() !== '';
+			if ( files.length === 1 ) { meta[ 0 ].t = main.value; meta[ 0 ].edited = mainEdited; }
+		} );
+	}
+	function syncTitles() {
+		if ( ! main ) { return; }
+		if ( files.length > 1 ) {
+			main.disabled = true;
+			main.value = '';
+			mainEdited = false; // The first file's own title box now holds what was typed.
+			main.placeholder = L.eachTitle || 'Each file has its own title below';
+			if ( mainWrap ) { mainWrap.classList.add( 'bdaci-title-multi' ); }
+		} else {
+			main.disabled = false;
+			main.placeholder = main.getAttribute( 'data-ph' ) || '';
+			if ( mainWrap ) { mainWrap.classList.remove( 'bdaci-title-multi' ); }
+			if ( files.length === 1 ) {
+				if ( meta[ 0 ].edited ) { main.value = meta[ 0 ].t; mainEdited = true; } else if ( ! mainEdited ) { main.value = meta[ 0 ].t; }
+				main.setAttribute( 'data-auto', mainEdited ? '0' : '1' );
+			} else if ( ! mainEdited ) {
+				main.value = '';
+			}
+		}
+	}
 	function sync() {
+		syncTitles();
 		var dt = new DataTransfer();
 		files.forEach( function ( f ) { dt.items.add( f ); } );
 		input.files = dt.files;
@@ -47,8 +87,23 @@
 			r.type = 'button';
 			r.className = 'button-link';
 			r.textContent = L.remove || 'Remove';
-			r.addEventListener( 'click', function () { files.splice( i, 1 ); sync(); } );
+			r.addEventListener( 'click', function () { files.splice( i, 1 ); meta.splice( i, 1 ); sync(); } );
 			li.append( e, n, s, r );
+			if ( files.length > 1 ) {
+				var lab = document.createElement( 'label' );
+				lab.className = 'bdaci-row-title';
+				var cap = document.createElement( 'span' );
+				cap.textContent = L.titleFor || 'Title';
+				var ti = document.createElement( 'input' );
+				ti.type = 'text';
+				ti.name = 'titles[]';
+				ti.value = meta[ i ].t;
+				ti.setAttribute( 'aria-label', ( L.titleFor || 'Title' ) + ': ' + f.name );
+				ti.addEventListener( 'input', function () { meta[ i ].t = ti.value; meta[ i ].edited = ti.value.trim() !== ''; } );
+				lab.append( cap, ti );
+				li.classList.add( 'has-title' );
+				li.appendChild( lab );
+			}
 			queue.appendChild( li );
 		} );
 		if ( button ) {
@@ -68,6 +123,12 @@
 				return;
 			}
 			files.push( f );
+			// The first file takes a title the person already typed; otherwise titles come from file names.
+			if ( files.length === 1 && mainEdited && main ) {
+				meta.push( { t: main.value, edited: true } );
+			} else {
+				meta.push( { t: niceTitle( name ), edited: false } );
+			}
 		} );
 		sync();
 		if ( skipped.length ) {
