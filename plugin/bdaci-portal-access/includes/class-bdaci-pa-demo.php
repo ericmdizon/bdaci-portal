@@ -304,6 +304,34 @@ class BDACI_PA_Demo {
 			}
 		}
 
+		// A meeting record for the past Board meeting (draft minutes, attendance, motions, action items)
+		// and a consent agenda pull for the next one. Generic test content only.
+		$past = isset( $mids[4] ) ? BDACI_PA_Meetings::get( $mids[4][0] ) : null;
+		$next = isset( $mids[0] ) ? BDACI_PA_Meetings::get( $mids[0][0] ) : null;
+		$bids = array_values( array_map( static function ( $u ) { return $u[0]; }, array_filter( $new_ids, static function ( $u ) { return in_array( 'board', $u[1], true ); } ) ) );
+		if ( $past ) {
+			if ( $past->minutes_id ) {
+				BDACI_PA_Records::set_draft( (int) $past->minutes_id, true );
+			}
+			$each = array();
+			foreach ( $bids as $j => $b ) {
+				$each[ $b ] = 0 === $j % 3 && $j ? 'regrets' : 'present';
+			}
+			BDACI_PA_Records::save_attendance( $past, $each, 'Executive Director (test)', 'Guest speaker, 6:45–8:00 pm (test)' );
+			$first = isset( $bids[0] ) ? get_userdata( $bids[0] ) : null;
+			$sec   = isset( $bids[1] ) ? get_userdata( $bids[1] ) : null;
+			$fn    = $first ? $first->display_name : 'Test Member';
+			$sn    = $sec ? $sec->display_name : 'Test Member';
+			BDACI_PA_Records::add( $past->id, 'motion', array( 'body' => 'Motion to approve the agenda, including the consent agenda (test)', 'who' => $fn, 'who2' => $sn, 'status' => 'carried' ) );
+			BDACI_PA_Records::add( $past->id, 'motion', array( 'body' => 'Motion to adjourn the regular meeting and move in camera (test)', 'who' => $sn, 'status' => 'carried' ) );
+			BDACI_PA_Records::add( $past->id, 'action', array( 'body' => 'Explore options for a strategic planning session and bring them to the Board (test)', 'who' => $fn, 'who_id' => $first ? $first->ID : 0, 'due' => 'Next meeting', 'status' => 'open' ) );
+			BDACI_PA_Records::add( $past->id, 'action', array( 'body' => 'Committee to review the quarterly results (test)', 'who' => 'Treasurer', 'due' => 'TBD', 'status' => 'progress' ) );
+		}
+		if ( $next && isset( $bids[1] ) ) {
+			$u = get_userdata( $bids[1] );
+			BDACI_PA_Records::add( $next->id, 'pull', array( 'body' => 'Consent item 4: Executive Director report (test)', 'who' => $u ? $u->display_name : '', 'who_id' => $bids[1], 'user_id' => $bids[1] ) );
+		}
+
 		// Sign-off activity: send to the new board members; some open the documents, one signs.
 		$board = array_values( array_filter( $new_ids, static function ( $u ) { return in_array( 'board', $u[1], true ); } ) );
 		foreach ( array( 'orientation', 'qa' ) as $pack ) {
@@ -388,6 +416,7 @@ class BDACI_PA_Demo {
 				$wpdb->delete( BDACI_PA_Meetings::table(), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				$wpdb->delete( BDACI_PA_Meetings::rsvp_table(), array( 'meeting_id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				BDACI_PA_Invites::delete_for( $id );
+				BDACI_PA_Records::delete_for( $id );
 				++$counts['meetings'];
 			}
 		}

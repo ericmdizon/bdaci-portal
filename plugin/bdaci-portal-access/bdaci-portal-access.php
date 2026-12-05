@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       BDACI Portal Access
  * Description:       Restricts the BDACI Board &amp; Committee Governance Portal to authorized users. Email + password sign-in with an emailed verification code, Microsoft 365 and Google sign-in, an admin-controlled allowlist, portal roles, and private document storage.
- * Version:           2.13.0
+ * Version:           2.14.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            BDACI
@@ -14,8 +14,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BDACI_PA_VERSION', '2.13.0' );
-define( 'BDACI_PA_DB_VERSION', '7' ); // 3: portal layout, meetings, requests, sign-offs. 4: QA Testing record. 5: QA screenshots. 6: signatures on sign-offs. 7: meeting invites.
+define( 'BDACI_PA_VERSION', '2.14.0' );
+define( 'BDACI_PA_DB_VERSION', '8' ); // 3: portal layout, meetings, requests, sign-offs. 4: QA Testing record. 5: QA screenshots. 6: signatures on sign-offs. 7: meeting invites. 8: meeting records.
 define( 'BDACI_PA_FILE', __FILE__ );
 define( 'BDACI_PA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BDACI_PA_URL', plugin_dir_url( __FILE__ ) );
@@ -32,6 +32,7 @@ require_once BDACI_PA_DIR . 'includes/class-bdaci-pa-documents.php';
 require_once BDACI_PA_DIR . 'includes/class-bdaci-pa-sections.php';
 require_once BDACI_PA_DIR . 'includes/class-bdaci-pa-meetings.php';
 require_once BDACI_PA_DIR . 'includes/class-bdaci-pa-invites.php';
+require_once BDACI_PA_DIR . 'includes/class-bdaci-pa-records.php';
 require_once BDACI_PA_DIR . 'includes/class-bdaci-pa-requests.php';
 require_once BDACI_PA_DIR . 'includes/class-bdaci-pa-profile.php';
 require_once BDACI_PA_DIR . 'includes/class-bdaci-pa-signoffs.php';
@@ -53,6 +54,7 @@ function bdaci_pa_activate() {
 	BDACI_PA_Roles::install();
 	BDACI_PA_Meetings::install();
 	BDACI_PA_Invites::install();
+	BDACI_PA_Records::install();
 	BDACI_PA_Requests::install();
 	BDACI_PA_Signoffs::install();
 	BDACI_PA_QA::install();
@@ -89,6 +91,7 @@ function bdaci_pa_boot() {
 	BDACI_PA_Profile::init();
 	BDACI_PA_Signoffs::init();
 	BDACI_PA_Invites::init();
+	BDACI_PA_Records::init();
 	BDACI_PA_QA::init();
 	BDACI_PA_Activity::init();
 	BDACI_PA_Updater::init(); // Also outside wp-admin: automatic updates run from WP-Cron.

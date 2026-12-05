@@ -440,6 +440,7 @@ class BDACI_PA_Portal {
 			$st   = BDACI_PA_Signoffs::doc_status( $doc->ID, $uid );
 			$sign = $st['signed'] ? '<span class="pill pill-ok" title="' . esc_attr( BDACI_PA_Signoffs::fmt( $st['signed'] ) ) . '">' . esc_html__( 'Signed', 'bdaci-portal-access' ) . '</span>' : '<span class="pill pill-warn">' . esc_html__( 'Sign-off needed', 'bdaci-portal-access' ) . '</span>';
 		}
+		$sign = BDACI_PA_Records::pill( $doc->ID ) . $sign;
 		return '<li>' . self::thumb( get_the_title( $doc ), $file, $kind ) . '<div class="grow"><b>' . self::e( get_the_title( $doc ) ) . '</b><span class="muted small">' . self::e( $meta ) . '</span></div>' . $sign . '<a class="btn btn-sm" href="' . esc_url( BDACI_PA_Documents::link( $doc->ID ) ) . '" target="_blank" rel="noopener"' . self::view_attrs( $doc->ID ) . '>' . esc_html__( 'Open', 'bdaci-portal-access' ) . '</a></li>';
 	}
 
@@ -947,6 +948,10 @@ class BDACI_PA_Portal {
 				break;
 			case 'security':
 				BDACI_PA_Profile::handle_security( $uid );
+				break;
+			case 'meeting_note':
+			case 'meeting_note_del':
+				BDACI_PA_Records::handle_front( $do, $uid );
 				break;
 		}
 		wp_safe_redirect( $back );

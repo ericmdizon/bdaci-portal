@@ -318,6 +318,16 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
 .secmgr li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: .86rem; }
 .secmgr li .grow { flex: 1; min-width: 160px; }
 .side a .newdot { font-size: .68rem; font-weight: 700; color: var(--accent); margin-left: 6px; }
+.meeting-record h3 { margin: 16px 0 6px; font-size: 1rem; }
+.att-dl { display: grid; gap: 6px; margin: 0; }
+.att-dl div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; }
+.att-dl dt { font-weight: 700; color: var(--muted); }
+.att-dl dd { margin: 0; overflow-wrap: anywhere; }
+.rec-list li { align-items: flex-start; }
+ul.upd { list-style: none; margin: 6px 0 0; padding: 0 0 0 10px; border-left: 3px solid var(--line); display: grid; gap: 3px; font-size: .9rem; }
+.before-box { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.before-box summary { cursor: pointer; font-weight: 700; }
+@media (max-width: 600px) { .att-dl div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 .pick-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .pick-h b { font-family: var(--font-head); font-size: 1rem; }
 .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
@@ -574,6 +584,46 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
     { id: "p5", cat: "board", title: "Annual General Meeting", d: [2026,8,22], time: "7:00 PM", where: "BDACI Community Room", agenda: true, pkg: true, minutes: true, past: true }
   ];
   MEETINGS.forEach(function (m) { m.date = new Date(m.d[0], m.d[1], m.d[2]); });
+  /* 2.14 meeting records (sample names) */
+  var REC = {
+    sel: "p1", draft: { p1: true }, pulls: { m3: [] },
+    att: {
+      p1: { present: ["Margaret Ellison", "David Okafor", "Linh Tran", "Paul Desjardins", "Robert McKinnon", "Sophie Lalonde", "James Whitfield"], regrets: ["Aisha Rahman"], staff: "Executive Director", guests: "Guest speaker on community engagement, 6:45–8:00 pm" },
+      p4: { present: ["Margaret Ellison", "David Okafor", "Linh Tran", "Paul Desjardins", "Aisha Rahman", "Sophie Lalonde"], regrets: ["Robert McKinnon", "James Whitfield"], staff: "Executive Director", guests: "" }
+    },
+    motions: {
+      p4: [["Motion to approve the agenda, including the consent agenda", "Paul Desjardins", "Linh Tran", "Carried", ""], ["Motion to approve the minutes of the Annual General Meeting", "David Okafor", "Aisha Rahman", "Carried", "p5"]],
+      p1: [["Motion to approve the agenda, including the consent agenda", "Linh Tran", "David Okafor", "Carried", ""], ["Motion to approve the minutes of October 13, 2026", "Linh Tran", "Robert McKinnon", "Carried", "p4"], ["Motion to adjourn the regular meeting and move in camera", "Linh Tran", "", "Carried", ""]]
+    },
+    actions: [
+      { id: "a1", at: "p4", text: "Explore what a strategic planning process could look like, including possible outside facilitators", who: "Executive Director", due: "Fall 2026", st: "Done", ups: [["Nov 10, 2026", "Chair spoke with the facilitator: session set for Sunday Nov 15"]], closed: "p1" },
+      { id: "a2", at: "p4", text: "Engage marketing support to package the housing pilot materials", who: "Executive Director", due: "Sept/Oct", st: "Deferred", ups: [["Nov 10, 2026", "Moved to winter"]] },
+      { id: "a3", at: "p1", text: "Share the first summary of the community conversation with partners and co-hosts", who: "Margaret Ellison", due: "Within two weeks", st: "Open", ups: [] },
+      { id: "a4", at: "p1", text: "Finance Committee to review Q2 results with the financial advisor", who: "Linh Tran", due: "Nov 18", st: "In progress", ups: [] }
+    ]
+  };
+  var RECPILL = { "Carried": "pill-ok", "Done": "pill-ok", "Defeated": "pill-err", "Open": "pill-warn", "In progress": "pill-warn", "Deferred": "pill-muted", "Tabled": "pill-muted", "Withdrawn": "pill-muted" };
+  function mById(id) { return MEETINGS.filter(function (x) { return x.id === id; })[0]; }
+  function recActs(pairs, at) {
+    return '<ul class="list rec-list">' + pairs.map(function (a) { var raised = mById(a.at); return '<li><span class="pill ' + RECPILL[a.st] + '">' + a.st + '</span><div class="grow"><b>' + esc(a.text) + '</b><span class="muted small">' + esc(a.who) + (a.due ? " · When: " + esc(a.due) : "") + (raised && raised.id !== at ? " · raised " + fmtShort(raised.date) : "") + '</span>' + (a.ups.length ? '<ul class="upd">' + a.ups.map(function (u) { return '<li><span class="tabnum muted">' + u[0] + '</span> ' + esc(u[1]) + '</li>'; }).join("") + '</ul>' : "") + '</div></li>'; }).join("") + '</ul>';
+  }
+  function recArising(m) { return REC.actions.filter(function (a) { var r = mById(a.at); return r && r.date < m.date && (a.st !== "Done" || a.closed === m.id); }); }
+  function recView(m) {
+    var h = "", a = REC.att[m.id];
+    if (a) h += '<h3>Attendance <span class="muted small tabnum">' + a.present.length + ' of ' + (a.present.length + a.regrets.length) + ' present</span></h3><dl class="att-dl"><div><dt>Present</dt><dd>' + a.present.join(", ") + '</dd></div><div><dt>Regrets</dt><dd>' + a.regrets.join(", ") + '</dd></div>' + (a.staff ? '<div><dt>Staff</dt><dd>' + esc(a.staff) + '</dd></div>' : "") + (a.guests ? '<div><dt>Guests</dt><dd>' + esc(a.guests) + '</dd></div>' : "") + '</dl>';
+    var mo = REC.motions[m.id];
+    if (mo) h += '<h3>Motions &amp; decisions</h3><ul class="list rec-list">' + mo.map(function (x) { var r = x[4] && mById(x[4]); return '<li><span class="pill ' + RECPILL[x[3]] + '">' + x[3] + '</span><div class="grow"><b>' + esc(x[0]) + '</b><span class="muted small">Moved by ' + esc(x[1]) + (x[2] ? " · Seconded by " + esc(x[2]) : "") + (r ? " · Approves the minutes of " + fmtShort(r.date) : "") + '</span></div></li>'; }).join("") + '</ul>';
+    var ar = recArising(m); if (ar.length && canBoard()) h += '<h3>Business arising (carried forward)</h3>' + recActs(ar, m.id);
+    var nw = REC.actions.filter(function (x) { return x.at === m.id; }); if (nw.length) h += '<h3>New action items</h3>' + recActs(nw, m.id);
+    return h ? '<div class="meeting-record" style="margin-top:18px">' + h + '</div>' : "";
+  }
+  function recBefore(m) {
+    if (m.past || m.cat === "other" || (m.cat === "board" && !canBoard())) return "";
+    var mine = (REC.pulls[m.id] || []).map(function (p, i) { return '<li><span class="pill ' + (p[0] === "pull" ? "pill-board" : "pill-warn") + '">' + (p[0] === "pull" ? "Pull for discussion" : "Conflict of interest") + '</span><div class="grow">' + esc(p[1]) + '<span class="muted small">Sent just now</span></div><button class="btn btn-sm" data-recback="' + m.id + ':' + i + '">Take back</button></li>'; }).join("");
+    var f = function (k, l, ph, b) { return '<div style="display:grid;gap:8px"><div class="field"><label for="rb-' + k + '">' + l + '</label><textarea id="rb-' + k + '" rows="2" placeholder="' + ph + '"></textarea></div><button class="btn btn-sm" data-recsend="' + k + '" data-m="' + m.id + '">' + b + '</button></div>'; };
+    return '<details class="before-box"' + (REC.open ? " open" : "") + '><summary>Before the meeting: pull a consent item or declare a conflict</summary><div style="display:grid;gap:14px;margin-top:10px">' + (mine ? '<ul class="list">' + mine + '</ul>' : "") + '<p class="small muted" style="margin:0">Consent agenda items are approved together without discussion. If you would like to speak to or ask about one, say which here and it will be pulled for discussion. Only the Secretary and Portal Admins see what you send.</p><div class="two" style="gap:14px">' + f("pull", "Consent item to pull for discussion", "e.g. 9.4 Executive Director report", "Ask to pull it") + f("conflict", "Declare a conflict of interest", "Which item, and why (briefly)", "Send declaration") + '</div></div></details>';
+  }
+  function recMinBtn(m, cls, label) { return m.minutes ? '<button class="' + cls + '" data-pdf="Minutes – ' + esc(m.title) + '">' + (label || "") + (REC.draft[m.id] ? "Minutes (draft)" : "Minutes") + '</button>' : ""; }
 
   var BOARD = [
     ["Margaret Ellison", "Chair", "Term 2025–2028"],
@@ -792,7 +842,7 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
     s += '<h4>Board</h4>' + a("board", "Leadership") + a("governance", "Governance &amp; Core Documents") + a("orientation", "New Director Orientation", orientBadge) + a("qa", "Quality Assurance", qaBadge) + sideCustom("board");
     s += '<h4>Committees</h4>' + a("education", '<span style="display:inline-flex;gap:8px;align-items:center"><span class="dot" style="background:var(--cat-edu)"></span>Education Committee</span>', canEdu() ? "" : (state.eduReq && state.eduReq.status === "pending" ? '<span class="pill pill-warn">Requested</span>' : '<span class="lock">Members only</span>')) +
       a("finance", '<span style="display:inline-flex;gap:8px;align-items:center"><span class="dot" style="background:var(--cat-fin)"></span>Finance Committee</span>', canFin() ? "" : (state.finReq ? '<span class="pill pill-warn">Requested</span>' : '<span class="lock">Members only</span>')) + sideCustom("committees");
-    if (isAdmin()) s += '<h4>Portal admin</h4>' + a("admin-users", "Authorized Users") + a("admin-meetings", "Meetings &amp; invites", ' <span class="newdot">NEW</span>') + a("admin-audit", "Sign-off Audit Trail") + a("admin-docs", "Sections &amp; Uploads") + a("admin-log", "Activity Log");
+    if (isAdmin()) s += '<h4>Portal admin</h4>' + a("admin-users", "Authorized Users") + a("admin-meetings", "Meetings, invites &amp; records", ' <span class="newdot">NEW</span>') + a("admin-audit", "Sign-off Audit Trail") + a("admin-docs", "Sections &amp; Uploads") + a("admin-log", "Activity Log");
     else if (canLog()) s += '<h4>Records</h4>' + a("admin-log", "Activity Log");
     s += '<div class="side-foot"><img src="' + LOGO_BADGE + '" alt=""><span>Celebrating 70 years of community involvement</span></div>';
     return s + '</nav>';
@@ -846,6 +896,7 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
     if (!state.orient.signed) tasks.push('<li><span class="pill pill-warn">Action required</span><div class="grow"><b>New Director Orientation sign-off</b><span class="muted small">Read 4 documents and confirm</span></div><a class="btn btn-sm" href="#orientation">Open</a></li>');
     if (!state.qa.signed) tasks.push('<li><span class="pill pill-warn">Action required</span><div class="grow"><b>Quality Assurance 2026 annual sign-off</b><span class="muted small">Due December 31, 2026</span></div><a class="btn btn-sm" href="#qa">Open</a></li>');
     Object.keys(DOCSIGN).forEach(function (k) { var d = DOCSIGN[k]; if (!d.signed && canBoard()) tasks.push('<li><span class="pill pill-warn">Sign-off</span><div class="grow"><b>' + esc(d.title) + '</b><span class="muted small">Read the document and sign off</span></div><button class="btn btn-sm" data-vdoc="' + k + '">Open</button></li>'); });
+    REC.actions.forEach(function (a) { if (a.st !== "Done" && a.who === ME[state.role][0]) tasks.push('<li><span class="pill pill-warn">Action item</span><div class="grow"><b>' + esc(a.text) + '</b><span class="muted small">When: ' + esc(a.due) + ' · from the meeting of ' + fmtShort(mById(a.at).date) + '</span></div><a class="btn btn-sm" href="#meetings">Open</a></li>'); });
     if (m && !state.rsvp[m.id]) tasks.push('<li><span class="pill pill-muted">RSVP</span><div class="grow"><b>' + esc(m.title) + '</b><span class="muted small">' + fmtShort(m.date) + '</span></div><button class="btn btn-sm" data-scroll="next">Respond</button></li>');
     var card = m ? '<section class="panel next" id="next" aria-labelledby="next-h"><div><p class="eyebrow">Next meeting</p><h2 id="next-h">' + esc(m.title) + '</h2></div>' +
       '<dl class="next-meta" style="margin:0"><div><dt>Date</dt><dd class="tabnum">' + fmtLong(m.date) + '</dd></div><div><dt>Time</dt><dd class="tabnum">' + m.time + '</dd></div><div><dt>Location</dt><dd>' + esc(m.where) + (m.video ? '<br><a href="#dashboard" data-toast="In the live portal this opens the Microsoft Teams meeting.">Join video call</a>' : "") + '</dd></div></dl>' +
@@ -854,7 +905,7 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
     var recent = '<section class="panel"><div class="panel-h"><h2>Recently posted</h2><a href="#meetings" class="small">All meetings</a></div><ul class="list">' +
       doc("Board Meeting Package – December 8, 2026", "Posted Nov 18, 4:12 PM · 42 pages") +
       (canEdu() ? doc("Education Committee Agenda – December 2, 2026", "Posted Nov 17, 10:05 AM") : "") +
-      doc("Approved Minutes – Board of Directors, November 10, 2026", "Posted Nov 14, 2:38 PM") +
+      doc((REC.draft.p1 ? "Draft" : "Approved") + " Minutes – Board of Directors, November 10, 2026", "Posted Nov 14, 2:38 PM" + (REC.draft.p1 ? " · Draft, to be approved Dec 8" : "")) +
       doc("Q3 2026 Financial Statements", "Posted Nov 3, 9:20 AM · Finance Committee") + '</ul></section>';
     var todo = '<section class="panel"><div class="panel-h"><h2>Your to-do list</h2><span class="pill ' + (tasks.length ? "pill-warn" : "pill-ok") + '">' + (tasks.length ? tasks.length + " open" : "All done") + '</span></div>' + (tasks.length ? '<ul class="list">' + tasks.join("") + '</ul>' : '<p class="muted">Nothing needs your attention right now.</p>') + '</section>';
     var me = ME[state.role][0].split(" ")[0];
@@ -902,7 +953,8 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
     return '<div class="panel-h"><div><span class="pill ' + CAT[m.cat].pill + '">' + CAT[m.cat].label + '</span><h2 style="margin-top:6px">' + esc(m.title) + '</h2></div></div>' +
       '<p class="tabnum"><b>' + fmtLong(m.date) + '</b> · ' + m.time + '</p><p class="muted">' + esc(m.where) + '</p>' +
       (state.rsvp.hasOwnProperty(m.id) ? '<div style="margin-top:12px">' + rsvpBlock(m).replace(/class="rsvp"/, 'class="rsvp on-panel"') + '</div>' : "") +
-      '<div class="row-btns" style="margin-top:14px">' + (m.agenda ? '<button class="btn btn-sm" data-pdf="Agenda – ' + esc(m.title) + '">Agenda (PDF)</button>' : '<span class="muted small">Agenda will be posted about one week before the meeting.</span>') + (m.pkg ? '<button class="btn btn-sm" data-pdf="Meeting package">Meeting package (PDF)</button>' : "") + '</div>';
+      '<div class="row-btns" style="margin-top:14px">' + (m.agenda ? '<button class="btn btn-sm" data-pdf="Agenda – ' + esc(m.title) + '">Agenda (PDF)</button>' : '<span class="muted small">Agenda will be posted about one week before the meeting.</span>') + (m.pkg ? '<button class="btn btn-sm" data-pdf="Meeting package">Meeting package (PDF)</button>' : "") + recMinBtn(m, "btn btn-sm") + '</div>' +
+      recBefore(m) + recView(m) + (isAdmin() && m.cat !== "other" ? '<p style="margin-top:12px"><button class="btn btn-sm" data-recsel="' + m.id + '">Edit meeting record</button></p>' : "");
   }
 
   /* ---------- Meetings ---------- */
@@ -917,14 +969,15 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
         var mi = function (k) { return '<span class="mini-ico">' + thumbSvg(k) + '</span>'; };
         if (m.agenda) docs.push('<button class="btn btn-sm" data-pdf="Agenda – ' + esc(m.title) + '">' + mi("agenda") + 'Agenda</button>');
         if (m.pkg) docs.push('<button class="btn btn-sm" data-pdf="Package – ' + esc(m.title) + '">' + mi("package") + 'Package</button>');
-        if (m.minutes) docs.push('<button class="btn btn-sm" data-pdf="Minutes – ' + esc(m.title) + '">' + mi("minutes") + 'Minutes</button>');
-        return '<tr><td class="tabnum" style="white-space:nowrap"><b>' + fmtShort(m.date) + '</b><br><span class="muted small">' + m.time + '</span></td><td><b>' + esc(m.title) + '</b><br><span class="muted small">' + esc(m.where) + '</span></td><td><span class="pill ' + CAT[m.cat].pill + '">' + CAT[m.cat].label + '</span></td><td><div class="row-btns" style="gap:6px">' + (docs.join("") || '<span class="muted small">' + (isPast ? "—" : "Not posted yet") + '</span>') + '</div></td></tr>';
+        if (m.minutes) docs.push(recMinBtn(m, "btn btn-sm", mi("minutes")));
+        return '<tr><td class="tabnum" style="white-space:nowrap"><b>' + fmtShort(m.date) + '</b><br><span class="muted small">' + m.time + '</span></td><td><b>' + esc(m.title) + '</b>' + (REC.att[m.id] || REC.motions[m.id] ? ' <span class="pill pill-muted">Record</span>' : "") + '<br><span class="muted small">' + esc(m.where) + '</span></td><td><span class="pill ' + CAT[m.cat].pill + '">' + CAT[m.cat].label + '</span></td><td><div class="row-btns" style="gap:6px">' + (docs.join("") || '<span class="muted small">' + (isPast ? "—" : "Not posted yet") + '</span>') + '</div></td></tr>';
       }).join("");
     }
     var filters = [["all", "All"], ["board", "Board"], ["edu", "Education"], ["fin", "Finance"]].filter(function (f) { return f[0] !== "edu" || canEdu(); });
     var right = '<div class="years" role="group" aria-label="Filter">' + filters.map(function (f) { return '<button data-mf="' + f[0] + '" aria-pressed="' + (meetFilter === f[0]) + '">' + f[1] + '</button>'; }).join("") + '</div>';
     var tbl = function (title, r, isPast) { return '<section class="panel"><h2>' + title + '</h2><div class="tablewrap"><table><thead><tr><th>Date</th><th>Meeting</th><th>Group</th><th>Documents (PDF)</th></tr></thead><tbody>' + (r || '<tr><td colspan="4" class="muted">No meetings.</td></tr>') + '</tbody></table></div></section>'; };
-    return shell("meetings", head("Meetings", "Current and upcoming meetings with agendas, meeting packages and minutes. PDFs open in your browser.", right) + tbl("Upcoming", rows(up)) + tbl("Recent", rows(past, true), true));
+    return shell("meetings", head("Meetings", "Current and upcoming meetings with agendas, meeting packages and minutes. PDFs open in your browser.", right) + tbl("Upcoming", rows(up)) + tbl("Recent", rows(past, true), true) +
+      (canBoard() ? '<section class="panel" id="actions"><div class="panel-h"><h2>Open action items</h2><span class="muted small">Carried forward from meeting to meeting until they are done</span></div><h3 style="margin-top:6px"><span class="pill ' + CAT.board.pill + '">' + CAT.board.label + '</span></h3>' + recActs(REC.actions.filter(function (a) { return a.st !== "Done"; }), "") + '</section>' : ""));
   }
 
   /* ---------- Board directory ---------- */
@@ -957,7 +1010,8 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
     if (isHidden(state.govFolder) && !isAdmin()) { state.govFolder = "bylaws"; f = GOV.bylaws; }
     var content;
     if (f.pending) content = (isHidden(state.govFolder) ? '<div class="note" style="margin-bottom:12px"><b>Hidden from users.</b> Only Portal Admins can see this folder. <button class="btn btn-sm" data-vis="' + state.govFolder + '">Show to users</button></div>' : "") + '<p class="muted">No documents yet. The Strategic Plan will be added here once the board approves it.</p>';
-    else if (f.years) content = '<div class="years" role="group" aria-label="Year" style="margin-bottom:12px">' + Object.keys(MINUTES).map(function (y) { return '<button data-year="' + y + '" aria-pressed="' + (state.minutesYear === y) + '">' + y + '</button>'; }).join("") + '</div><ul class="list">' + MINUTES[state.minutesYear].map(function (m) { return doc("Board of Directors Minutes – " + m, "Approved"); }).join("") + '</ul>';
+    else if (f.years) content = '<div class="years" role="group" aria-label="Year" style="margin-bottom:12px">' + Object.keys(MINUTES).map(function (y) { return '<button data-year="' + y + '" aria-pressed="' + (state.minutesYear === y) + '">' + y + '</button>'; }).join("") + '</div><ul class="list">' + MINUTES[state.minutesYear].filter(function (m) { return !(REC.draft.p1 && m === "November 10, 2026"); }).map(function (m) { return doc("Board of Directors Minutes – " + m, "Approved"); }).join("") + '</ul>';
+    if (f.years && REC.draft.p1) content = '<div class="note" style="margin-bottom:12px"><b>Draft minutes awaiting approval</b><ul class="list" style="margin-top:8px">' + doc("Board of Directors Minutes – November 10, 2026", "Draft · to be approved at the December 8 meeting").replace('<div class="grow">', '<div class="grow">').replace('<button', '<span class="pill pill-warn">Draft</span><button') + '</ul></div>' + content;
     else content = '<ul class="list">' + f.docs.map(function (d) { return doc(d[0], d[1]); }).join("") + '</ul>';
     return shell("governance", head("Governance &amp; Core Documents", "Bylaws, policies, financial reports and past minutes.") + folders + '<section class="panel"><h2>' + f.t + '</h2>' + content + '</section>');
   }
@@ -1743,8 +1797,40 @@ kbd { font: 600 .8em var(--font-body); border: 1px solid var(--line); border-bot
       '<div><button class="btn btn-primary" type="submit">Add meeting</button></div></form></section>';
     return shell("admin-meetings", head("Meetings &amp; invites", "Add meetings and email invites like Outlook. People answer from the email, from their calendar or in the portal.") +
       '<p class="where-line small muted"><span>Where this page is:</span><b>Portal</b> › side menu › <b>Portal admin</b> › <b>Meetings &amp; invites</b></p>' +
-      '<section class="panel"><h2>Upcoming</h2><div class="tablewrap"><table><thead><tr><th>Date</th><th>Meeting</th><th>Group</th><th>Replies</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></section>' + replies + mail + form);
+      '<section class="panel"><h2>Upcoming</h2><div class="tablewrap"><table><thead><tr><th>Date</th><th>Meeting</th><th>Group</th><th>Replies</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></section>' + replies + recAdmin() + mail + form);
   }
+  function recAdmin() {
+    var list = MEETINGS.filter(function (x) { return x.cat === "board"; }).sort(function (a, b) { return b.date - a.date; }).slice(0, 4);
+    var m = mById(REC.sel) || list[0], a = REC.att[m.id] || { present: [], regrets: [], staff: "", guests: "" };
+    var pick = '<div class="years" role="group" aria-label="Meeting">' + list.map(function (x) { return '<button data-recsel="' + x.id + '" aria-pressed="' + (x.id === m.id) + '">' + fmtShort(x.date) + (x.past ? "" : " (next)") + '</button>'; }).join("") + '</div>';
+    var att = BOARD.map(function (p) { var n = p[0], cur = a.present.indexOf(n) > -1 ? "p" : a.regrets.indexOf(n) > -1 ? "r" : "n"; return '<tr><td><b>' + esc(n) + '</b></td>' + [["p", "Present"], ["r", "Regrets"], ["n", "Not recorded"]].map(function (o) { return '<td><label class="check" style="font-weight:400"><input type="radio" name="att-' + esc(n) + '"' + (cur === o[0] ? " checked" : "") + '> ' + o[1] + '</label></td>'; }).join("") + '</tr>'; }).join("");
+    var mo = (REC.motions[m.id] || []).map(function (x) { var r = x[4] && mById(x[4]); return '<li><span class="pill ' + RECPILL[x[3]] + '">' + x[3] + '</span><div class="grow"><b>' + esc(x[0]) + '</b><span class="muted small">Moved by ' + esc(x[1]) + (x[2] ? " · Seconded by " + esc(x[2]) : "") + (r ? " · Approves the minutes of " + fmtShort(r.date) : "") + '</span></div></li>'; }).join("");
+    var prev = MEETINGS.filter(function (x) { return x.cat === "board" && x.date < m.date; }).sort(function (x, y) { return y.date - x.date; }).slice(0, 3);
+    var upd = function (x) { return '<li style="align-items:flex-start"><span class="pill ' + RECPILL[x.st] + '">' + x.st + '</span><div class="grow"><b>' + esc(x.text) + '</b><span class="muted small">' + esc(x.who) + ' · When: ' + esc(x.due) + '</span>' + (x.ups.length ? '<ul class="upd">' + x.ups.map(function (u) { return '<li><span class="tabnum muted">' + u[0] + '</span> ' + esc(u[1]) + '</li>'; }).join("") + '</ul>' : "") + '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px"><div class="field" style="flex:1 1 220px"><label>Update at this meeting</label><input id="ru-' + x.id + '" placeholder="e.g. Date set for Sunday Nov 15th"></div><div class="field"><label>Status</label><select id="rs-' + x.id + '">' + ["Open", "In progress", "Deferred", "Done"].map(function (s) { return '<option' + (s === x.st ? " selected" : "") + '>' + s + '</option>'; }).join("") + '</select></div><button class="btn btn-sm" data-recupd="' + x.id + '">Save</button></div></div></li>'; };
+    var ar = recArising(m), nw = REC.actions.filter(function (x) { return x.at === m.id; });
+    var pulls = (REC.pulls[m.id] || []).map(function (p) { return '<li><span class="pill ' + (p[0] === "pull" ? "pill-board" : "pill-warn") + '">' + (p[0] === "pull" ? "Pull for discussion" : "Conflict of interest") + '</span><div class="grow"><b>' + esc(ME[state.role === "admin" ? "board" : state.role][0]) + '</b> ' + esc(p[1]) + '</div></li>'; }).join("");
+    var draftBox = m.minutes ? '<div class="note" style="margin-top:4px"><b>Minutes of this meeting</b> <span class="pill ' + (REC.draft[m.id] ? "pill-warn" : "pill-ok") + '">' + (REC.draft[m.id] ? "Draft" : "Approved") + '</span> <span class="small muted">Draft minutes stay out of the approved archive until a motion at the next meeting approves them.</span> <button class="btn btn-sm" data-recdraft="' + m.id + '">' + (REC.draft[m.id] ? "Mark as approved" : "Mark as draft again") + '</button></div>' : "";
+    return '<section class="panel" id="rec-panel" style="display:grid;gap:14px"><div class="panel-h"><div><span class="pill ' + CAT.board.pill + '">Board</span> <span class="newdot">NEW</span><h2 style="margin-top:6px">Meeting record: ' + esc(m.title) + '</h2><p class="small muted tabnum">' + fmtLong(m.date) + '</p></div>' + pick + '</div>' +
+      '<p class="small muted">Attendance, motions and action items recorded here show on the meeting in Calendar and Meetings for the Board. Action items also show on Meetings › Open action items and on the owner\'s Home to-do list until Done.</p>' + draftBox +
+      '<h3>Sent in before the meeting</h3>' + (pulls ? '<ul class="list">' + pulls + '</ul>' : '<p class="muted small">Nothing sent in.' + (m.past ? "" : " Try it: open this meeting on the Calendar as a Board Member, open Before the meeting and ask to pull an item.") + '</p>') +
+      '<h3>Attendance</h3><p class="small muted">Filled in from the RSVPs (Accept = Present, Decline = Regrets) until you save.</p><div class="tablewrap"><table><tbody>' + att + '</tbody></table></div><div class="two" style="gap:12px;align-items:start"><div class="field"><label>Staff</label><input value="' + esc(a.staff) + '"></div><div class="field"><label>Guests</label><input value="' + esc(a.guests) + '" placeholder="Name, and the time they joined if only for part"></div></div><div><button class="btn btn-primary btn-sm" data-toast="Attendance saved. It shows on the meeting for the Board.">Save attendance</button></div>' +
+      '<h3>Motions &amp; decisions</h3>' + (mo ? '<ul class="list rec-list">' + mo + '</ul>' : '<p class="muted small">No motions recorded yet.</p>') +
+      '<div style="display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px"><div class="field"><label for="rm-t">Motion</label><input id="rm-t" placeholder="e.g. Motion to approve the minutes of November 10, 2026"></div><div class="grid3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:start"><div class="field"><label for="rm-m">Moved by</label><input id="rm-m" list="rec-dl"></div><div class="field"><label for="rm-s">Seconded by</label><input id="rm-s" list="rec-dl"><span class="small muted">Leave empty if none is needed (e.g. to adjourn).</span></div><div class="field"><label for="rm-r">Result</label><select id="rm-r"><option>Carried</option><option>Defeated</option><option>Tabled</option><option>Withdrawn</option></select></div></div><div class="field"><label for="rm-p">Does this motion approve earlier minutes?</label><select id="rm-p"><option value="">— No, another motion —</option>' + prev.map(function (x) { return '<option value="' + x.id + '">' + fmtShort(x.date) + ' · ' + esc(x.title) + (REC.draft[x.id] ? " · draft minutes" : " · minutes approved") + '</option>'; }).join("") + '</select><span class="small muted">If it is carried, those minutes lose their Draft label and move into the approved minutes archive.</span></div><div><button class="btn btn-primary btn-sm" data-recmotion="' + m.id + '">Add motion</button></div><datalist id="rec-dl">' + BOARD.map(function (p) { return '<option value="' + esc(p[0]) + '">'; }).join("") + '</datalist></div>' +
+      '<h3>Business arising from previous meetings</h3>' + (ar.length ? '<ul class="list">' + ar.map(upd).join("") + '</ul>' : '<p class="muted small">Nothing carried forward.</p>') +
+      '<h3>New action items and workplan tasks</h3>' + (nw.length ? '<ul class="list">' + nw.map(upd).join("") + '</ul>' : '<p class="muted small">No action items from this meeting yet.</p>') +
+      '<div style="display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px"><div class="field"><label for="ra-t">Task</label><input id="ra-t" placeholder="e.g. Follow up with the facilitator about timing and format"></div><div class="two" style="gap:12px;align-items:start"><div class="field"><label for="ra-w">Who</label><input id="ra-w" list="rec-dl"><span class="small muted">Pick a portal member to put it on their Home to-do list, or type any name.</span></div><div class="field"><label for="ra-d">When</label><input id="ra-d" placeholder="e.g. Sept/Oct, Nov 18, TBD"></div></div><div><button class="btn btn-primary btn-sm" data-recact="' + m.id + '">Add action item</button></div></div></section>';
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target.closest("button") : null; if (!t || !t.dataset) return;
+    var d = t.dataset, v = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : ""; };
+    if (d.recsel) { REC.sel = d.recsel; if (route() !== "admin-meetings") { location.hash = "admin-meetings"; setTimeout(function () { var el = document.getElementById("rec-panel"); if (el) el.scrollIntoView({ block: "start" }); }, 60); } else { render(true); var el = document.getElementById("rec-panel"); if (el) el.scrollIntoView({ block: "start" }); } return; }
+    if (d.recdraft) { REC.draft[d.recdraft] = !REC.draft[d.recdraft]; render(true); toast(REC.draft[d.recdraft] ? "Minutes marked as draft. They are out of the approved archive." : "Minutes marked as approved. They are now in the approved minutes archive."); return; }
+    if (d.recmotion) { var tx = v("rm-t"); if (!tx) { toast("Write the motion first."); return; } var p = v("rm-p"), r = v("rm-r"); (REC.motions[d.recmotion] = REC.motions[d.recmotion] || []).push([tx, v("rm-m") || "—", v("rm-s"), r, p]); if (p && r === "Carried") REC.draft[p] = false; render(true); toast("Motion added." + (p && r === "Carried" ? " Those minutes are now approved and in the archive." : "")); return; }
+    if (d.recact) { var ta = v("ra-t"); if (!ta) { toast("Write the task first."); return; } REC.actions.push({ id: "a" + (REC.actions.length + 1), at: d.recact, text: ta, who: v("ra-w") || "—", due: v("ra-d"), st: "Open", ups: [] }); render(true); toast("Action item added. It is carried forward to the next meetings until it is marked Done."); return; }
+    if (d.recupd) { var a = REC.actions.filter(function (x) { return x.id === d.recupd; })[0], u = v("ru-" + d.recupd), s = v("rs-" + d.recupd); var mm = mById(REC.sel); if (u) a.ups.push([fmtShort(mm.date), u]); a.st = s; if (s === "Done") a.closed = REC.sel; render(true); toast("Action item updated."); return; }
+    if (d.recsend) { var box = document.getElementById("rb-" + d.recsend), txt = box ? box.value.trim() : ""; if (!txt) { toast(d.recsend === "pull" ? "Write which consent agenda item you would like to discuss." : "Write which item your conflict of interest is about."); return; } (REC.pulls[d.m] = REC.pulls[d.m] || []).push([d.recsend, txt]); REC.open = true; var det = document.getElementById("evdetail"); if (det) det.innerHTML = eventDetail(mById(d.m)); toast(d.recsend === "pull" ? "Sent. The item will be pulled from the consent agenda for discussion, and the Secretary has been told." : "Sent. Your declaration is recorded for the meeting, and the Secretary has been told."); return; }
+    if (d.recback) { var parts = d.recback.split(":"); REC.pulls[parts[0]].splice(+parts[1], 1); var det2 = document.getElementById("evdetail"); if (det2) det2.innerHTML = eventDetail(mById(parts[0])); toast("Taken back."); return; }
+  });
   function invPeopleCount() {
     var names = {}; INVPEOPLE.forEach(function (p) { var g = p[1]; if ((INV.roles.board && /Board/.test(g)) || (INV.roles.committee && /Education/.test(g)) || (INV.roles.finance && /Finance/.test(g)) || INV.extra[p[0]]) names[p[0]] = 1; }); return Object.keys(names).length;
   }
