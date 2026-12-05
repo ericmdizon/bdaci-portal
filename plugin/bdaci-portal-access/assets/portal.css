@@ -619,3 +619,14 @@
 .bp .log-pages { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 12px; }
 .bp .where-line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 @media (max-width: 782px) { .bp .log-filters { grid-template-columns: minmax(0, 1fr); } }
+
+/* 2.14 meeting records */
+.bp .meeting-record h3 { margin: 16px 0 6px; font-size: 1rem; }
+.bp .att-dl { display: grid; gap: 6px; margin: 0; }
+.bp .att-dl div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; }
+.bp .att-dl dt { font-weight: 700; color: var(--muted, #555); }
+.bp .att-dl dd { margin: 0; overflow-wrap: anywhere; }
+.bp .rec-list li { align-items: flex-start; }
+.bp ul.upd { list-style: none; margin: 6px 0 0; padding: 0 0 0 10px; border-left: 3px solid var(--line); display: grid; gap: 3px; font-size: .9rem; }
+.bp .before-box summary { cursor: pointer; font-weight: 700; }
+@media (max-width: 600px) { .bp .att-dl div { grid-template-columns: minmax(0, 1fr); gap: 0; } }

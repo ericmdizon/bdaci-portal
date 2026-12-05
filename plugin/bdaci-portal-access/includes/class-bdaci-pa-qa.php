@@ -217,6 +217,18 @@ class BDACI_PA_QA {
 				'MEET-04' => array( 'Attach documents to a meeting', 'admin', array( 'Upload an agenda and attach it to the meeting.', 'As a Board Member, open the meeting.' ), 'The Agenda button appears on that meeting and opens the file.' ),
 				'MEET-05' => array( 'Edit and delete a meeting', 'admin', array( "Change a meeting's time, then delete a test meeting." ), 'Changes show everywhere right away. The deleted meeting disappears from all pages.' ),
 			) ),
+			'records' => array( __( 'Meeting records: minutes, attendance, motions, action items', 'bdaci-portal-access' ), __( 'Records are kept on Portal admin › Meetings › Meeting record. Use two Board meetings: one in the past (the "last" meeting) and one after it.', 'bdaci-portal-access' ), array(
+				'REC-01' => array( 'Draft minutes stay out of the approved archive', 'admin', array( 'Upload minutes on Sections & Uploads with Minutes ticked and "These are draft minutes" ticked.', 'Attach them to the last meeting.', 'As a Board Member, open Governance › Previous Meeting Minutes and the meeting on the Calendar.' ), 'The minutes show at the top under "Draft minutes awaiting approval" with a Draft label, not in the year list. The meeting button reads "Minutes (draft)".' ),
+				'REC-02' => array( 'Record attendance', 'admin', array( 'Open Meeting record on a meeting with RSVPs.', 'Check the Present / Regrets choices (filled in from RSVPs), add Staff and Guests, press Save attendance.' ), 'The meeting in the Calendar shows Present, Regrets, Staff and Guests and "x of y present".' ),
+				'REC-03' => array( 'A motion approves the previous minutes', 'admin', array( 'Open Meeting record on the next meeting.', 'Add a motion "Approve the minutes of the last meeting", moved and seconded, Result Carried, and pick the last meeting under "Does this motion approve earlier minutes?".' ), 'The message says the minutes are now approved. They move into the approved archive with an Approved label, and the motion shows on the meeting with mover and seconder.' ),
+				'REC-04' => array( 'Removing that motion puts the minutes back to draft', 'admin', array( 'Remove the approving motion from REC-03.' ), 'The minutes show as Draft again and leave the approved archive.' ),
+				'REC-05' => array( 'Action items carry forward', 'admin', array( 'On the last meeting\'s record, add an action item for a Board Member (pick their name) with a When.', 'Open the next meeting\'s record.' ), 'The item is listed under Business arising on the next meeting, on Meetings › Open action items, and on that member\'s Home to-do list.' ),
+				'REC-06' => array( 'Update and close an action item', 'admin', array( 'On the next meeting\'s record, type an update for the item, set Status to Done and press Save.' ), 'The update shows with the meeting date. The item leaves Open action items, the member\'s to-do list and later meetings, but still shows on the meeting where it was closed.' ),
+				'REC-07' => array( 'Ask to pull a consent agenda item', 'board', array( 'Open an upcoming Board meeting on the Calendar.', 'Open "Before the meeting", write a consent item and press Ask to pull it.' ), 'A confirmation shows, what you sent is listed with Take back, the Secretary / help contact gets an email, and the admin sees it on the Meeting record under Sent in before the meeting.' ),
+				'REC-08' => array( 'Declare a conflict of interest', 'board', array( 'On the same meeting, write a declaration and press Send declaration, then press Take back.' ), 'The declaration is recorded and emailed; Take back removes it. Past meetings do not offer the box.' ),
+				'REC-09' => array( 'Members cannot change the record', 'board', array( 'As a Board Member (not admin), open the portal address of a Meeting record (…?manage=meetings&record=ID).' ), 'The record screen does not open. Education-only members cannot see the Board meeting or its record at all.' ),
+				'REC-10' => array( 'Record changes in the Activity Log', 'admin', array( 'Open Portal admin › Activity Log and pick Meetings.' ), 'Attendance recorded, Motion recorded, Action item added/updated, Minutes approved, consent pulls and conflict declarations are listed with who and when.' ),
+			) ),
 			'invites' => array( __( 'Meeting invites by email', 'bdaci-portal-access' ), __( 'Use test people whose email you can read (Portal admin › Test data uses +bdaci-test addresses on your own inbox). For reliable delivery, set up an SMTP plugin first (see the setup guide).', 'bdaci-portal-access' ), array(
 				'INV-01' => array( 'Send invites when adding a meeting', 'admin', array( 'Open Portal admin › Meetings › Add a meeting.', 'Under Who is invited tick Board, open Also invite individual people and tick one Finance member.', 'Leave Send invites now ticked and press Add meeting.' ), 'The message says how many invites were sent. Each Board Member and the Finance member gets one email. Education-only members get nothing.' ),
 				'INV-02' => array( 'The invite email looks right', 'board', array( 'Open the invite in Outlook (desktop or web), Gmail and, if you can, Apple Mail or an iPhone.' ), "BDACI blue-to-green header, the meeting title, date, time with time zone, location, video link, agenda and an Open the meeting documents link. Accept, Maybe and Decline buttons. If HTML is turned off, the plain-text version shows the same details and links." ),
@@ -337,6 +349,13 @@ class BDACI_PA_QA {
 			$out[ $id ] = $meet;
 		}
 		$out['INV-10'] = array( array( $portal, $adm, __( 'Activity Log', 'bdaci-portal-access' ) ), $a( 'log' ) );
+		foreach ( array( 'REC-01', 'REC-02', 'REC-03', 'REC-04', 'REC-05', 'REC-06' ) as $id ) {
+			$out[ $id ] = $meet;
+		}
+		$out['REC-07']  = $out['HOME-03'];
+		$out['REC-08']  = $out['HOME-03'];
+		$out['REC-09']  = $out['HOME-03'];
+		$out['REC-10']  = $out['INV-10'];
 		foreach ( array( 'DOC-01', 'DOC-02', 'DOC-03', 'DOC-04', 'DOC-05', 'DOC-07', 'DOC-08', 'DOC-09', 'DOC-10', 'DEV-03' ) as $id ) {
 			$out[ $id ] = $docs;
 		}

@@ -253,6 +253,29 @@ The Meetings list shows the counts for every meeting. The Secretary (directory p
 
 **Existing meetings.** Meetings added before 2.13 send nothing until you open them, check **Who is invited** and save with **Send invites now** ticked.
 
+## 9g. New in 2.14: meeting records (draft and approved minutes, attendance, motions, action items)
+
+Built from how BDACI's Board agendas and minutes are laid out (attendance, approval of the agenda and previous minutes by motion, business arising carried from month to month, the consent agenda, declarations of conflict, the workplan table).
+
+**Draft and approved minutes.** Minutes now have a status.
+- When you upload minutes on **Sections & Uploads**, tick **These are draft minutes (not approved yet)**. On the meeting form, the **Minutes** picker has a **Draft (not approved yet)** tick (on by default for a meeting without minutes).
+- Draft minutes show on their meeting as **Minutes (draft)**, with a *Draft* label, and at the top of **Governance → Previous Meeting Minutes** under *Draft minutes awaiting approval*. They are **not** in the approved archive (Governance year list, or the committee pages' *Approved minutes archive*).
+- Minutes uploaded before 2.14 count as approved, so nothing changes for them.
+
+**Meeting record (Portal admin → Meetings → Meeting record).** Every Board and committee meeting has a **Meeting record** button on the Meetings list (and **Edit meeting record** when an admin opens the meeting on the Calendar). Shows on: **Calendar** and **Meetings** for everyone in that meeting's group, under the agenda and minutes buttons.
+- **Attendance**: each invited person as Present, Regrets or Not recorded, filled in from their RSVP until you save; plus free-text **Staff** and **Guests** (e.g. "Al C., 6:45–8 pm").
+- **Motions & decisions**: the motion, moved by, seconded by (leave empty when none is needed, e.g. to adjourn), result (Carried, Defeated, Tabled, Withdrawn). If the motion approves earlier minutes, pick that meeting: when it is **Carried**, those minutes become **Approved** ("Approved at the meeting of …") and move into the archive. Removing that motion puts them back to draft. **Mark as approved** on the record does the same by hand.
+- **Action items and workplan tasks**: task, who (pick a portal member to put it on their **Home** to-do list, or type any name such as "Treasurer"), when (free text: "Sept/Oct", "TBD"). Open items are **carried forward** to every later meeting of the same group under **Business arising**, where you add an update ("Date set for Nov 15") and change the status (Open, In progress, Deferred, Done). Updates keep the meeting date. Done removes the item from later meetings and from **Meetings → Open action items**.
+- **Sent in before the meeting**: what members sent (below).
+
+**Before the meeting (members).** On an upcoming meeting (Calendar), members of that group see **Before the meeting: pull a consent item or declare a conflict**. They can ask to pull a consent agenda item for discussion, or declare a conflict of interest, and take it back until the meeting starts. Each one emails the **Help contact email** (Settings) and shows on the Meeting record. Only Portal Admins and the Secretary see them.
+
+**Not included (on purpose).** The agenda and minutes themselves are still the PDFs you upload: the portal does not write the minutes. *In camera* discussions should not be typed into the record, because everyone in the group can read it.
+
+**Activity Log.** Under Meetings: *Attendance recorded*, *Motion recorded*, *Action item added*, *Action item updated*, *Minutes approved*, *Minutes marked as draft*, *Asked to pull a consent agenda item*, *Conflict of interest declared*.
+
+**Test data.** *Add sample data* now also fills a record on the past Board meeting (draft minutes, attendance, two motions, two action items) and one consent pull on the next meeting. QA Testing has a new group, REC-01 to REC-10.
+
 ## 10. Microsoft 365 sign-in (Azure / Microsoft Entra)
 
 You need someone who can register apps in BDACI's Microsoft 365 tenant (a Global Admin or Application Developer).

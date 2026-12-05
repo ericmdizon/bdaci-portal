@@ -16,6 +16,11 @@ Microsoft/Google token endpoints) are copies of the kit's harness files, kept he
 `test-github.php` is another must-use plugin for the kit (`wp/wp-content/mu-plugins/`). It fakes the GitHub releases API
 so the updater can be tested offline (option `test_fake_gh`), and keeps WordPress.org offline. Test only as well.
 
+`v214_records.py` (60 checks) covers 2.14 meeting records: draft and approved minutes (meeting form, upload and edit
+ticks, archives), attendance, motions approving earlier minutes (and reverting when removed), action items carried
+forward and closed, consent pulls and conflict declarations with the email to the help contact, and permissions.
+Run it after `e2e.py`: `S=/path/to/kit python3 v214_records.py`.
+
 ## Break tests and browser checks
 
 - `break_tests.py` (51 checks) tries to break the QA Testing page and document rename/move: forged and malformed posts,
