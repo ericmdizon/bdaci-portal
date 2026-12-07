@@ -1,7 +1,7 @@
 === BDACI Portal Access ===
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 2.15.0
+Stable tag: 2.16.0
 License: GPLv2 or later
 
 Restricts the BDACI Board & Committee Governance Portal to authorized users.
@@ -26,6 +26,15 @@ Shortcodes:
 See SETUP-GUIDE.md for installation and Microsoft/Google setup.
 
 == Changelog ==
+
+= 2.16.0 =
+* The portal now builds meeting agendas and minutes and makes the PDFs. Portal admin › Meeting Records › open a meeting › Agenda & minutes (also WordPress admin › BDACI Portal › Meeting Records).
+* Agenda builder: numbered items with Presented by, Info / Discussion / Decision, agenda notes (bullets with "-"), sub-items numbered 9.1, 9.2 (e.g. consent agenda reports), and an optional workplan table (Area, Task, Responsibility, Dates, Outcome). Add, Edit, ↑ ↓ and Remove; forms open in pop-ups.
+* Start an agenda from the last meeting of the same group (items and workplan copied, minutes left out), from a standard agenda, or by pasting the agenda text from Word or a PDF (numbered lines become items, lower numbers become sub-items, bullets become notes).
+* Items the portal fills in: Approval of agenda lists the consent items members asked to pull (or says none were), Declarations of conflict lists what members declared ("None noted" otherwise), Business arising lists open action items from earlier meetings with their updates.
+* Minutes: a Minutes pop-up on each item for what was said or decided, and motions can be added under an item (also from + Add motion, with a new "Agenda item" choice). Attendance, motions, action items and "Next meetings" are written into the minutes.
+* Create the agenda PDF / Create the draft minutes PDF: US Letter, logo and "Board Meeting DRAFT AGENDA / DRAFT MINUTES", date, time and place on top, boxed table. Filed with the meeting in the Agenda or Minutes section for the meeting's group, dated the meeting day; minutes start as Draft. Update re-makes the same document, so links and sign-off requests stay. When a motion approves the minutes they are made again as "MINUTES" without the draft label. Preview opens the PDF without saving it.
+* Database version 9 (meeting agenda, agenda item on motions). Bundles FPDF 1.9 (permissive licence) to make the PDFs.
 
 = 2.15.0 =
 * Meetings and meeting records each have their own admin page, and adding or changing anything opens a pop-up window instead of a long form on the page.

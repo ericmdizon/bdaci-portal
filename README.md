@@ -2,7 +2,7 @@
 
 WordPress plugin that turns bdaci.com's board and committee area into a private portal: sign-in (email + password with
 an emailed code, Microsoft 365, Google), roles (Board Member, Education Committee Member, Finance Committee Member,
-Portal Admin), private documents by section, meetings with RSVP and Outlook-style email invites, sign-offs with an audit trail, access requests,
+Portal Admin), private documents by section, meetings with RSVP and Outlook-style email invites, meeting records with agendas and minutes built in the portal (PDF and Word), sign-offs with an audit trail, access requests,
 profiles, and an internal QA Testing page.
 
 **Private repository. Internal only: do not share with the client.**
@@ -33,4 +33,4 @@ publishes release `vX.Y.Z`; sites pick it up at their next check.
 
 ## Current version
 
-2.13.0. See `plugin/bdaci-portal-access/readme.txt` for the full changelog.
+2.16.0. See `plugin/bdaci-portal-access/readme.txt` for the full changelog.

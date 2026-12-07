@@ -62,6 +62,7 @@ class BDACI_PA_Meetings {
 				invite_users text NULL,
 				cancelled_at datetime NULL,
 				attendance longtext NULL,
+				agenda longtext NULL,
 				created_by bigint(20) unsigned NOT NULL DEFAULT 0,
 				created_at datetime NOT NULL,
 				updated_at datetime NOT NULL,

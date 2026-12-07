@@ -231,6 +231,12 @@ class BDACI_PA_QA {
 				'REC-08' => array( 'Declare a conflict of interest', 'board', array( 'On the same meeting, write a declaration and press Send declaration, then press Take back.' ), 'The declaration is recorded and emailed; Take back removes it. Past meetings do not offer the box.' ),
 				'REC-09' => array( 'Members cannot change the record', 'board', array( 'As a Board Member (not admin), open the portal address of a Meeting record (…?manage=records&record=ID).' ), 'The record screen does not open. Education-only members cannot see the Board meeting or its record at all.' ),
 				'REC-10' => array( 'Record changes in the Activity Log', 'admin', array( 'Open Portal admin › Activity Log and pick Meetings.' ), 'Attendance recorded, Motion recorded, Action item added/updated, Minutes approved, consent pulls and conflict declarations are listed with who and when.' ),
+				'REC-11' => array( 'Start an agenda', 'admin', array( 'Open Portal admin › Meeting Records and Open record on an upcoming Board meeting.', 'Under Agenda & minutes press Use the standard agenda (or Start from last meeting when an earlier meeting has an agenda).' ), 'Numbered items appear (consent agenda reports numbered 7.1, 7.2…). Start from last meeting copies the items and workplan table but not the minutes.' ),
+				'REC-12' => array( 'Paste an agenda from Word', 'admin', array( 'On another meeting press Paste an agenda.', 'Copy the agenda text from a Word file or PDF, paste it and press Make the items.' ), 'Each numbered line is an item, lower numbers under it are sub-items, bullets are in the notes, names after a tab are in Presented by. Edit fixes anything that came out wrong.' ),
+				'REC-13' => array( 'Edit, move and remove agenda items', 'admin', array( 'Press Edit on an item, change Presented by and set Decision; add two workplan rows.', 'Use ↑ ↓ on a main item and on a sub-item, then Remove a sub-item.' ), 'A main item moves with its sub-items; a sub-item stays under its parent. Numbers update.' ),
+				'REC-14' => array( 'Create the agenda PDF', 'admin', array( 'Press Preview under Agenda, then Create the agenda PDF.', 'As a Board Member, open the meeting on the Calendar and press Agenda.' ), 'The PDF has the logo, "Board Meeting AGENDA", date, time and place, the item table with Presented by, motion lines under Decision items and the workplan table. It is filed in the Agenda section for the Board. Download Word gives the same content as a Word file.' ),
+				'REC-15' => array( 'Write the minutes and create the draft', 'admin', array( 'After the meeting, record attendance, press Minutes on items and write what was said; add a motion under Approval of agenda.', 'Press Create the draft minutes PDF.' ), 'The PDF says "DRAFT MINUTES", lists Present / Regrets / Staff / Guests, the minutes and motions under each item, action items and Next meetings. Members see it labelled Draft.' ),
+				'REC-16' => array( 'Approved minutes are made again', 'admin', array( 'On the next meeting\'s record, add a carried motion that approves those minutes.', 'Open the minutes PDF again.' ), 'The heading now says "MINUTES" (no DRAFT), the title loses Draft and the document moves to the approved archive. Removing the motion makes it a draft again.' ),
 			) ),
 			'invites' => array( __( 'Meeting invites by email', 'bdaci-portal-access' ), __( 'Use test people whose email you can read (Portal admin › Test data uses +bdaci-test addresses on your own inbox). For reliable delivery, set up an SMTP plugin first (see the setup guide).', 'bdaci-portal-access' ), array(
 				'INV-01' => array( 'Send invites when adding a meeting', 'admin', array( 'Open Portal admin › Meetings and press + Add meeting.', 'In the pop-up, under Who is invited tick Board, open Also invite individual people and tick one Finance member.', 'Leave Send invites now ticked and press Add meeting.' ), 'The message says how many invites were sent. Each Board Member and the Finance member gets one email. Education-only members get nothing.' ),
@@ -359,6 +365,9 @@ class BDACI_PA_QA {
 		$out['REC-08']  = $out['HOME-03'];
 		$out['REC-09']  = $out['HOME-03'];
 		$out['REC-10']  = $out['INV-10'];
+		foreach ( array( 'REC-11', 'REC-12', 'REC-13', 'REC-14', 'REC-15', 'REC-16' ) as $id ) {
+			$out[ $id ] = $meet;
+		}
 		foreach ( array( 'DOC-01', 'DOC-02', 'DOC-03', 'DOC-04', 'DOC-05', 'DOC-07', 'DOC-08', 'DOC-09', 'DOC-10', 'DEV-03' ) as $id ) {
 			$out[ $id ] = $docs;
 		}

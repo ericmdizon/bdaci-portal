@@ -660,3 +660,41 @@ dialog.bp-modal[open] { display: flex; }
 .bp-modal .mt-docs .field { align-content: start; }
 .bp .mt-acts { display: flex; flex-wrap: wrap; gap: 6px; min-width: 200px; }
 .bp .mt-acts .inline-form { display: contents; }
+/* 2.16 Agenda & minutes on the meeting record */
+.bp .ag-list { list-style: none; padding: 0; margin: 12px 0 0; }
+.bp .ag-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.bp .ag-item .grow { display: grid; gap: 3px; min-width: 0; }
+.bp .ag-list .ag-sub { margin-left: 28px; }
+.bp .ag-num { min-width: 34px; font-weight: 700; color: var(--muted); padding-top: 2px; }
+.bp .ag-btns { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.bp .ag-btns .inline-form { display: contents; }
+.bp .ag-mv { min-width: 34px; padding-left: 8px; padding-right: 8px; }
+.bp .ag-mv[disabled] { opacity: .35; }
+.bp .ag-start { border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; margin-top: 12px; }
+.bp .ag-start p { margin: 0 0 10px; }
+.bp .ag-start .inline-form { display: contents; }
+.bp .ag-next { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.bp .ag-docs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.bp .ag-doc { display: grid; gap: 10px; align-content: space-between; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--bg); }
+.bp .ag-doc .inline-form { display: contents; }
+.bp-modal .ag-wp { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.bp-modal .ag-wp summary, .bp-modal .ag-addmot summary, .bp-modal .ag-agnote summary { cursor: pointer; font-weight: 600; }
+.bp-modal .ag-wp-t { min-width: 640px; }
+.bp-modal .ag-wp-t td { padding: 3px; vertical-align: top; }
+.bp-modal .ag-wp-t textarea { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; }
+.bp-modal .ag-agnote { background: var(--bg); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
+.bp-modal .ag-addmot { border-top: 1px solid var(--line); padding-top: 10px; margin-bottom: 14px; }
+@media (max-width: 760px) {
+	.bp .ag-item { flex-wrap: wrap; }
+	.bp .ag-list .ag-sub { margin-left: 14px; }
+	.bp .ag-btns { width: 100%; justify-content: flex-start; padding-left: 0; flex-wrap: wrap; gap: 6px; }
+	.bp .ag-btns .btn { min-height: 38px; padding: 6px 10px; }
+	.bp .ag-docs { grid-template-columns: 1fr; }
+	.bp .ag-next { flex-wrap: wrap; }
+}
+.bp .ag-t, .bp .ag-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.bp .ag-t .pill, .bp .ag-meta .pill { font-size: 11px; }
+.bp .ag-item { padding: 8px 0; align-items: center; }
+.bp-modal .ag-wp { min-width: 0; max-width: 100%; }
+.bp-modal .ag-wp .tablewrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+@media (max-width: 760px) { .bp-modal .ag-wp-t { min-width: 560px; } }

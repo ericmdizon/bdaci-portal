@@ -21,6 +21,12 @@ ticks, archives), attendance, motions approving earlier minutes (and reverting w
 forward and closed, consent pulls and conflict declarations with the email to the help contact, and permissions.
 Run it after `e2e.py`: `S=/path/to/kit python3 v214_records.py`.
 
+`v216_agenda.py` (82 checks) covers 2.16 agendas and minutes: pasting an agenda (items, sub-items, presenters, notes,
+filled-in items), add / edit / move / remove, minutes and motions under items, Preview, the agenda and draft minutes PDFs
+filed with the meeting (section, level, date, updated in place), the approved minutes re-made without DRAFT (and back),
+an uploaded file left alone, Word downloads, committee levels and permissions. Needs `pdftotext`.
+Run it after `e2e.py`: `S=/path/to/kit python3 v216_agenda.py`.
+
 ## Break tests and browser checks
 
 - `break_tests.py` (51 checks) tries to break the QA Testing page and document rename/move: forged and malformed posts,

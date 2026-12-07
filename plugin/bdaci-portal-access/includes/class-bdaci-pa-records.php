@@ -49,6 +49,7 @@ class BDACI_PA_Records {
 				due varchar(100) NOT NULL DEFAULT '',
 				updates text NULL,
 				ref_id bigint(20) unsigned NOT NULL DEFAULT 0,
+				agenda_key varchar(16) NOT NULL DEFAULT '',
 				user_id bigint(20) unsigned NOT NULL DEFAULT 0,
 				pos int(11) NOT NULL DEFAULT 0,
 				created_at datetime NOT NULL,
@@ -110,6 +111,7 @@ class BDACI_PA_Records {
 			delete_post_meta( $doc_id, self::META_MIN_AT );
 			if ( ! $was ) {
 				BDACI_PA_Log::add( 'minutes_draft', '', get_current_user_id(), get_the_title( $doc_id ) );
+				BDACI_PA_Agenda::refresh( $doc_id );
 			}
 			return;
 		}
@@ -122,6 +124,7 @@ class BDACI_PA_Records {
 		}
 		if ( $was ) {
 			BDACI_PA_Log::add( 'minutes_approved', '', get_current_user_id(), get_the_title( $doc_id ) );
+			BDACI_PA_Agenda::refresh( $doc_id ); // Minutes the portal made lose their DRAFT heading.
 		}
 	}
 
@@ -466,6 +469,7 @@ class BDACI_PA_Records {
 			'due'        => mb_substr( sanitize_text_field( $f['due'] ?? '' ), 0, 100 ),
 			'updates'    => '',
 			'ref_id'     => (int) ( $f['ref_id'] ?? 0 ),
+			'agenda_key' => substr( sanitize_key( $f['agenda_key'] ?? '' ), 0, 16 ),
 			'user_id'    => (int) ( $f['user_id'] ?? get_current_user_id() ),
 			'pos'        => count( self::items( $meeting_id, $kind ) ),
 			'created_at' => $now,
@@ -853,6 +857,8 @@ class BDACI_PA_Records {
 		$h     .= '<div class="row-btns rec-tools">' . $P::modal_btn( 'rec-m-att', __( 'Record attendance', 'bdaci-portal-access' ), 'btn-primary' ) . $P::modal_btn( 'rec-m-motion', __( '+ Add motion', 'bdaci-portal-access' ), 'btn-primary' ) . $P::modal_btn( 'rec-m-action', __( '+ Add action item', 'bdaci-portal-access' ), 'btn-primary' ) . '<a class="btn" href="' . esc_url( BDACI_PA_Admin_Portal::url( 'bdaci-portal-meetings&edit=' . (int) $m->id ) ) . '">' . esc_html__( 'Edit meeting, agenda & minutes', 'bdaci-portal-access' ) . '</a></div>';
 		$h     .= '<p class="small muted" style="margin:10px 0 0">' . esc_html__( 'What you record here shows on the meeting in Calendar and Meetings for everyone in the group, under the agenda and minutes buttons. Action items also show on Meetings › Open action items and on the owner\'s Home to-do list until they are marked Done.', 'bdaci-portal-access' ) . '</p>' . self::people_list( $m ) . '</section>';
 
+		$agenda_at = strlen( $h ); // The Agenda & minutes panel goes here, once the motion fields are ready.
+
 		// Before the meeting: pulls and conflicts.
 		$notes = '';
 		foreach ( array( 'pull', 'conflict' ) as $k ) {
@@ -926,13 +932,14 @@ class BDACI_PA_Records {
 			$prev .= '<option value="' . (int) $x->id . '">' . self::e( BDACI_PA_Meetings::fmt_short( $x->starts_at ) . ' · ' . $x->title . ( $x->minutes_id ? ( self::is_draft( $x->minutes_id ) ? ' · ' . __( 'draft minutes', 'bdaci-portal-access' ) : ' · ' . __( 'minutes approved', 'bdaci-portal-access' ) ) : ' · ' . __( 'no minutes attached', 'bdaci-portal-access' ) ) ) . '</option>';
 		}
 		$h      .= '<section class="panel" id="rec-motions"><div class="panel-h"><h2>' . esc_html__( 'Motions & decisions', 'bdaci-portal-access' ) . '</h2>' . $P::modal_btn( 'rec-m-motion', __( '+ Add motion', 'bdaci-portal-access' ), 'btn-sm' ) . '</div>' . ( $list ? '<ul class="list">' . $list . '</ul>' : '<p class="muted">' . esc_html__( 'No motions recorded yet.', 'bdaci-portal-access' ) . '</p>' ) . '</section>';
+		$motion_fields = '<div class="field"><label for="rec-mot">' . esc_html__( 'Motion', 'bdaci-portal-access' ) . '</label><input id="rec-mot" name="body" required maxlength="1000" placeholder="' . esc_attr__( 'e.g. Motion to approve the agenda, including the consent agenda', 'bdaci-portal-access' ) . '"></div>' .
+			'<div class="grid3" style="align-items:start"><div class="field"><label for="rec-mv">' . esc_html__( 'Moved by', 'bdaci-portal-access' ) . '</label><input id="rec-mv" name="who" list="' . esc_attr( $dl ) . '"></div><div class="field"><label for="rec-sc">' . esc_html__( 'Seconded by', 'bdaci-portal-access' ) . '</label><input id="rec-sc" name="who2" list="' . esc_attr( $dl ) . '"><span class="small muted">' . esc_html__( 'Leave empty if none is needed (e.g. to adjourn).', 'bdaci-portal-access' ) . '</span></div><div class="field"><label for="rec-res">' . esc_html__( 'Result', 'bdaci-portal-access' ) . '</label><select id="rec-res" name="status">' . $res . '</select></div></div>' .
+			'<div class="field"><label for="rec-ref">' . esc_html__( 'Does this motion approve earlier minutes?', 'bdaci-portal-access' ) . '</label><select id="rec-ref" name="ref_id">' . $prev . '</select><span class="small muted">' . esc_html__( 'If it is carried, those minutes lose their Draft label and move into the approved minutes archive.', 'bdaci-portal-access' ) . '</span></div>';
 		$modals .= $P::modal(
 			'rec-m-motion',
 			__( 'Add a motion', 'bdaci-portal-access' ),
-			self::form_open( $m, 'motion_add', 'style="display:grid;gap:12px"' ) .
-			'<div class="field"><label for="rec-mot">' . esc_html__( 'Motion', 'bdaci-portal-access' ) . '</label><input id="rec-mot" name="body" required maxlength="1000" placeholder="' . esc_attr__( 'e.g. Motion to approve the agenda, including the consent agenda', 'bdaci-portal-access' ) . '"></div>' .
-			'<div class="grid3" style="align-items:start"><div class="field"><label for="rec-mv">' . esc_html__( 'Moved by', 'bdaci-portal-access' ) . '</label><input id="rec-mv" name="who" list="' . esc_attr( $dl ) . '"></div><div class="field"><label for="rec-sc">' . esc_html__( 'Seconded by', 'bdaci-portal-access' ) . '</label><input id="rec-sc" name="who2" list="' . esc_attr( $dl ) . '"><span class="small muted">' . esc_html__( 'Leave empty if none is needed (e.g. to adjourn).', 'bdaci-portal-access' ) . '</span></div><div class="field"><label for="rec-res">' . esc_html__( 'Result', 'bdaci-portal-access' ) . '</label><select id="rec-res" name="status">' . $res . '</select></div></div>' .
-			'<div class="field"><label for="rec-ref">' . esc_html__( 'Does this motion approve earlier minutes?', 'bdaci-portal-access' ) . '</label><select id="rec-ref" name="ref_id">' . $prev . '</select><span class="small muted">' . esc_html__( 'If it is carried, those minutes lose their Draft label and move into the approved minutes archive.', 'bdaci-portal-access' ) . '</span></div>' .
+			self::form_open( $m, 'motion_add', 'style="display:grid;gap:12px"' ) . $motion_fields .
+			( BDACI_PA_Agenda::get( $m )['items'] ? '<div class="field"><label for="rec-agk">' . esc_html__( 'Agenda item', 'bdaci-portal-access' ) . '</label><select id="rec-agk" name="agenda_key">' . BDACI_PA_Agenda::item_options( $m ) . '</select><span class="small muted">' . esc_html__( 'The motion is written into the minutes under this item.', 'bdaci-portal-access' ) . '</span></div>' : '' ) .
 			'<div class="row-btns bp-modal-f"><button class="btn btn-primary">' . esc_html__( 'Add motion', 'bdaci-portal-access' ) . '</button><button type="button" class="btn" data-close>' . esc_html__( 'Cancel', 'bdaci-portal-access' ) . '</button></div></form>'
 		);
 
@@ -966,6 +973,7 @@ class BDACI_PA_Records {
 			'<div class="two" style="gap:12px;align-items:start"><div class="field"><label for="rec-who">' . esc_html__( 'Who', 'bdaci-portal-access' ) . '</label><input id="rec-who" name="who" list="' . esc_attr( $dl ) . '"><span class="small muted">' . esc_html__( 'Pick a portal member to put it on their Home to-do list, or type any name.', 'bdaci-portal-access' ) . '</span></div><div class="field"><label for="rec-due">' . esc_html__( 'When', 'bdaci-portal-access' ) . '</label><input id="rec-due" name="due" maxlength="100" placeholder="' . esc_attr__( 'e.g. Sept/Oct, Nov 18, TBD', 'bdaci-portal-access' ) . '"></div></div>' .
 			'<div class="row-btns bp-modal-f"><button class="btn btn-primary">' . esc_html__( 'Add action item', 'bdaci-portal-access' ) . '</button><button type="button" class="btn" data-close>' . esc_html__( 'Cancel', 'bdaci-portal-access' ) . '</button></div></form>'
 		);
+		$h = substr( $h, 0, $agenda_at ) . BDACI_PA_Agenda::panel( $m, $modals, $motion_fields ) . substr( $h, $agenda_at );
 		return $h . $modals;
 	}
 
@@ -987,6 +995,10 @@ class BDACI_PA_Records {
 		$u  = admin_url( 'admin.php?page=bdaci-portal-records&record=' . $id );
 		if ( ! $m ) {
 			self::back( admin_url( 'admin.php?page=bdaci-portal-records' ), __( 'Meeting not found.', 'bdaci-portal-access' ), 'error' );
+		}
+		if ( 0 === strpos( $op, 'ag_' ) ) {
+			$r = BDACI_PA_Agenda::handle( $op, $m );
+			self::back( $u . $r[2], $r[0], $r[1] );
 		}
 		$it = isset( $_POST['item'] ) ? self::get( absint( $_POST['item'] ) ) : null;
 		switch ( $op ) {
@@ -1012,7 +1024,9 @@ class BDACI_PA_Records {
 				foreach ( self::earlier( $m ) as $x ) {
 					$ok = $ok || (int) $x->id === $ref;
 				}
-				$new = self::add( $m->id, 'motion', array( 'body' => $body, 'who' => $p( 'who' ), 'who2' => $p( 'who2' ), 'status' => $res, 'ref_id' => $ok ? $ref : 0 ) );
+				$agk = sanitize_key( $p( 'agenda_key' ) );
+				$agk = in_array( $agk, array_column( BDACI_PA_Agenda::get( $m )['items'], 'k' ), true ) ? $agk : '';
+				$new = self::add( $m->id, 'motion', array( 'body' => $body, 'who' => $p( 'who' ), 'who2' => $p( 'who2' ), 'status' => $res, 'ref_id' => $ok ? $ref : 0, 'agenda_key' => $agk ) );
 				$row = self::get( $new );
 				self::apply_motion( $row );
 				BDACI_PA_Log::add( 'record_motion', '', get_current_user_id(), $m->title . ' ' . $m->starts_at . ': ' . $body . ' (' . $res . ')' );
@@ -1021,7 +1035,7 @@ class BDACI_PA_Records {
 					$prev = BDACI_PA_Meetings::get( (int) $row->ref_id );
 					$msg .= ' ' . ( $prev && $prev->minutes_id ? __( 'Those minutes are now approved.', 'bdaci-portal-access' ) : __( 'That meeting has no minutes attached yet: attach them and they will show as approved.', 'bdaci-portal-access' ) );
 				}
-				self::back( $u . '#rec-motions', $msg );
+				self::back( $u . ( '' !== $agk ? '#ag-' . $agk : '#rec-motions' ), $msg );
 				break;
 			case 'action_add':
 				$body = $p( 'body' );
