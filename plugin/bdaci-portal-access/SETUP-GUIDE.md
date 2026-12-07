@@ -112,8 +112,8 @@ location ~* /wp-content/uploads/bdaci-portal-private-[a-z0-9]+/ { deny all; }
 
 ## 7. Meetings and the calendar (BDACI Portal → Meetings)
 
-1. **Add a meeting**: pick the group (Board, Education Committee, Finance Committee, or Other for events everyone sees), title, date, start and optional end time, location and optional Microsoft Teams link (must start with https://).
-2. Attach the **agenda, meeting package and minutes** from documents you've uploaded. You can add them later with **Edit**, for example the minutes after the meeting.
+1. Press **+ Add meeting** at the top of the Meetings page. The form opens in a pop-up window over the list (new in 2.15; **Edit** on a meeting opens the same pop-up filled in, and **Cancel**, the **×** or Esc closes it). Pick the group (Board, Education Committee, Finance Committee, or Other for events everyone sees), title, date, start and optional end time, location and optional Microsoft Teams link (must start with https://).
+2. Attach the **agenda, meeting package and minutes**: pick a document you've already uploaded, or use **or upload a new file** under each one to upload it right there (2.15). A file uploaded this way goes in the Agenda, Meeting package or Minutes section, for the meeting's group only, dated the day of the meeting. You can add them later with **Edit**, for example the minutes after the meeting. The list shows which documents each meeting has ("No agenda attached yet" otherwise).
 3. The meeting appears on the **Calendar**, on **Meetings** and, if it's the next one, in the **Next meeting** card on the dashboard, only for the people invited. Board Members also see Finance Committee meetings, matching their access.
 4. Members answer **Attending / Regrets / Tentative** in the portal, or **Accept / Maybe / Decline** from the invite email (see 9f). The counts show on this screen; click **Invites & replies** to see who said what. Unanswered meetings appear in each person's to-do list.
 5. **Who is invited** and **Send invites now** (new in 2.13) send each invited person an email invite with a calendar file. See section 9f.
@@ -252,6 +252,50 @@ The Meetings list shows the counts for every meeting. The Secretary (directory p
 **Activity Log.** Under Meetings: *Meeting invite sent*, *Meeting invite sent again*, *Updated meeting invite sent*, *Meeting reply reminder sent*, *Meeting cancellation sent*, *Meeting cancelled* and *Replied to a meeting invite by email*, each with the person and the meeting.
 
 **Existing meetings.** Meetings added before 2.13 send nothing until you open them, check **Who is invited** and save with **Send invites now** ticked.
+
+## 9g. New in 2.14: meeting records (draft and approved minutes, attendance, motions, action items)
+
+Built from how BDACI's Board agendas and minutes are laid out (attendance, approval of the agenda and previous minutes by motion, business arising carried from month to month, the consent agenda, declarations of conflict, the workplan table).
+
+**Draft and approved minutes.** Minutes now have a status.
+- When you upload minutes on **Sections & Uploads**, tick **These are draft minutes (not approved yet)**. On the meeting form, the **Minutes** picker has a **Draft (not approved yet)** tick (on by default for a meeting without minutes).
+- Draft minutes show on their meeting as **Minutes (draft)**, with a *Draft* label, and at the top of **Governance → Previous Meeting Minutes** under *Draft minutes awaiting approval*. They are **not** in the approved archive (Governance year list, or the committee pages' *Approved minutes archive*).
+- Minutes uploaded before 2.14 count as approved, so nothing changes for them.
+
+**Meeting record (Portal admin → Meeting Records, its own page since 2.15; WordPress admin → BDACI Portal → Meeting Records).** The page lists meetings held and coming up, with attendance, motions, action items and minutes status; **Open record** opens one. On a record, **Record attendance**, **+ Add motion**, **+ Add action item** and each item's **Update** open a pop-up window; the page itself shows the lists and an attendance summary. Every Board and committee meeting also has a **Meeting record** button on the Meetings list (and **Edit meeting record** when an admin opens the meeting on the Calendar). Shows on: **Calendar** and **Meetings** for everyone in that meeting's group, under the agenda and minutes buttons.
+- **Attendance**: each invited person as Present, Regrets or Not recorded, filled in from their RSVP until you save; plus free-text **Staff** and **Guests** (e.g. "Al C., 6:45–8 pm").
+- **Motions & decisions**: the motion, moved by, seconded by (leave empty when none is needed, e.g. to adjourn), result (Carried, Defeated, Tabled, Withdrawn). If the motion approves earlier minutes, pick that meeting: when it is **Carried**, those minutes become **Approved** ("Approved at the meeting of …") and move into the archive. Removing that motion puts them back to draft. **Mark as approved** on the record does the same by hand.
+- **Action items and workplan tasks**: task, who (pick a portal member to put it on their **Home** to-do list, or type any name such as "Treasurer"), when (free text: "Sept/Oct", "TBD"). Open items are **carried forward** to every later meeting of the same group under **Business arising**, where you add an update ("Date set for Nov 15") and change the status (Open, In progress, Deferred, Done). Updates keep the meeting date. Done removes the item from later meetings and from **Meetings → Open action items**.
+- **Sent in before the meeting**: what members sent (below).
+
+**Before the meeting (members).** On an upcoming meeting (Calendar), members of that group see **Before the meeting: pull a consent item or declare a conflict**. They can ask to pull a consent agenda item for discussion, or declare a conflict of interest, and take it back until the meeting starts. Each one emails the **Help contact email** (Settings) and shows on the Meeting record. Only Portal Admins and the Secretary see them.
+
+**Not included (on purpose).** The agenda and minutes themselves are still the PDFs you upload: the portal does not write the minutes. *In camera* discussions should not be typed into the record, because everyone in the group can read it.
+
+**Activity Log.** Under Meetings: *Attendance recorded*, *Motion recorded*, *Action item added*, *Action item updated*, *Minutes approved*, *Minutes marked as draft*, *Asked to pull a consent agenda item*, *Conflict of interest declared*.
+
+**Test data.** *Add sample data* now also fills a record on the past Board meeting (draft minutes, attendance, two motions, two action items) and one consent pull on the next meeting. QA Testing has a new group, REC-01 to REC-10.
+
+## 9h. New in 2.15: Meetings and Meeting Records on their own pages, with pop-up forms
+
+- **Where:** Portal admin side menu → **Meetings** and **Meeting Records** (new, right under Meetings). The same two pages are in WordPress admin → **BDACI Portal → Meetings** and **BDACI Portal → Meeting Records**.
+- **Meetings** is now a list: Upcoming and Past, each with Edit, Invites & replies, Meeting record, Cancel meeting and Delete. **+ Add meeting** opens the meeting form in a pop-up (group, date and time, place, Teams link, agenda / package / minutes with **or upload a new file**, notes, who is invited, Send invites now). If something is wrong (for example an http:// Teams link), the pop-up opens again with the message.
+- **Meeting Records** lists each Board and committee meeting with what has been recorded. On a record, every form is a pop-up: **Record attendance**, **+ Add motion**, **+ Add action item**, **Update** on an action item. **Edit meeting, agenda & minutes** goes back to the meeting's pop-up.
+- Old links (…?manage=meetings&record=ID, for example in emails sent before 2.15) still open the record.
+- On a phone the pop-up fills the screen, with the Save and Cancel buttons always at the bottom.
+- QA Testing: MEET-06 to MEET-08.
+
+## 9i. New in 2.16: build the agenda and minutes in the portal (PDF and Word)
+
+- **Where:** Portal admin side menu → **Meeting Records** → **Open record** on a meeting → the **Agenda & minutes** panel at the top (also WordPress admin → **BDACI Portal → Meeting Records**). Members do not see this panel; they see the PDFs on the meeting in **Calendar** and **Meetings**, and in the **Agenda** and **Minutes** sections.
+- **Start the agenda:** **Start from last meeting** (copies the items and any workplan table from the last meeting of the same group, without its minutes), **Use the standard agenda** (welcome, conflicts, approval of agenda, previous minutes, business arising, correspondence, consent agenda reports for the Board, new business, in camera and adjournment), or **Paste an agenda** copied from Word or a PDF. Pasting: each numbered line becomes an item; a lower number after it ("1. Finance" under "9. Consent agenda") or "a)" becomes a sub-item (9.1, 9.2); bullet lines go into the notes; a name after a tab or two spaces becomes Presented by.
+- **Items:** **+ Add agenda item** and **Edit** open a pop-up: Item, Presented by, Info / Discussion / Decision (Decision adds "Motion to approve moved by / Second by / All in favour / Carried" lines to the agenda), Sub-item of the item above, Agenda notes (start a line with - for a bullet), **The portal fills in** and an optional **workplan table** (Area, Task, Responsibility, Dates, Outcome). ↑ ↓ move items; a main item moves with its sub-items.
+- **The portal fills in:** Approval of agenda lists the consent items members asked to pull before the meeting (minutes: "No items from the consent agenda were pulled…" when none). Declarations of conflict lists what members declared ("None noted" when none). Business arising lists open action items from earlier meetings with their updates (add updates with **Update** under Business arising on the same page).
+- **Minutes:** after the meeting, record attendance, then press **Minutes** on each item and write what was said. Wrap a line in `**…**` for a bold heading, start a line with - for a bullet. **+ Add a motion under this item** (or + Add motion with the new **Agenda item** choice) puts the motion in the minutes under that item. **Next meetings** (Edit) is printed at the end of both documents.
+- **Documents:** **Preview** opens the PDF without saving. **Create the agenda PDF** / **Create the draft minutes PDF** file it with the meeting in the Agenda or Minutes section, for the meeting's group, dated the meeting day; minutes start as **Draft**. **Update…** re-makes the same document (links and sign-off requests stay). When a carried motion at the next meeting approves the minutes, the PDF is made again as **MINUTES** without the draft label. If the meeting already had an uploaded file, the new PDF is linked instead and the upload stays in Documents. **Download Word** gives the same content as a .docx for last edits; upload the edited file from the meeting pop-up if members should see that version.
+- Layout: US Letter, BDACI logo, "Board Meeting DRAFT AGENDA" with the date, start time and place, boxed table (ITEM, PRESENTED BY, INFO / DISCUSSION / DECISION; minutes: ITEM, MINUTES), attendance box on minutes, action items table, page numbers.
+- Needs the PHP zip extension for Word files (on almost every host). Database version 9 adds the agenda to meetings; nothing to do, it upgrades by itself.
+- QA Testing: REC-11 to REC-16.
 
 ## 10. Microsoft 365 sign-in (Azure / Microsoft Entra)
 

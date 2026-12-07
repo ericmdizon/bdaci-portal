@@ -61,6 +61,8 @@ class BDACI_PA_Meetings {
 				invite_roles varchar(64) NOT NULL DEFAULT '',
 				invite_users text NULL,
 				cancelled_at datetime NULL,
+				attendance longtext NULL,
+				agenda longtext NULL,
 				created_by bigint(20) unsigned NOT NULL DEFAULT 0,
 				created_at datetime NOT NULL,
 				updated_at datetime NOT NULL,
@@ -337,6 +339,7 @@ class BDACI_PA_Meetings {
 			BDACI_PA_Invites::send_cancellations( $m ); // Take it off everyone's calendar.
 		}
 		BDACI_PA_Invites::delete_for( $id );
+		BDACI_PA_Records::delete_for( $id );
 		$wpdb->delete( self::table(), array( 'id' => (int) $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->delete( self::rsvp_table(), array( 'meeting_id' => (int) $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		if ( $m ) {

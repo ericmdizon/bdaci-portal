@@ -101,7 +101,7 @@ class BDACI_PA_Sections {
 			case 'minutes':
 				return array(
 					array( 'meetings', $meet, __( '"Minutes" button on the meeting you attach it to', 'bdaci-portal-access' ) ),
-					array( 'governance', $gov, __( 'Previous Meeting Minutes folder, sorted by year (committee minutes go to the committee page instead)', 'bdaci-portal-access' ) ),
+					array( 'governance', $gov, __( 'Previous Meeting Minutes folder, sorted by year; drafts sit at the top as "awaiting approval" until a motion approves them (committee minutes go to the committee page instead)', 'bdaci-portal-access' ) ),
 				);
 			case 'bylaws':
 				return array( array( 'governance', $gov, __( 'Bylaws folder', 'bdaci-portal-access' ) ) );

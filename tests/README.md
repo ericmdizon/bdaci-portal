@@ -16,6 +16,17 @@ Microsoft/Google token endpoints) are copies of the kit's harness files, kept he
 `test-github.php` is another must-use plugin for the kit (`wp/wp-content/mu-plugins/`). It fakes the GitHub releases API
 so the updater can be tested offline (option `test_fake_gh`), and keeps WordPress.org offline. Test only as well.
 
+`v214_records.py` (60 checks) covers 2.14 meeting records: draft and approved minutes (meeting form, upload and edit
+ticks, archives), attendance, motions approving earlier minutes (and reverting when removed), action items carried
+forward and closed, consent pulls and conflict declarations with the email to the help contact, and permissions.
+Run it after `e2e.py`: `S=/path/to/kit python3 v214_records.py`.
+
+`v216_agenda.py` (82 checks) covers 2.16 agendas and minutes: pasting an agenda (items, sub-items, presenters, notes,
+filled-in items), add / edit / move / remove, minutes and motions under items, Preview, the agenda and draft minutes PDFs
+filed with the meeting (section, level, date, updated in place), the approved minutes re-made without DRAFT (and back),
+an uploaded file left alone, Word downloads, committee levels and permissions. Needs `pdftotext`.
+Run it after `e2e.py`: `S=/path/to/kit python3 v216_agenda.py`.
+
 ## Break tests and browser checks
 
 - `break_tests.py` (51 checks) tries to break the QA Testing page and document rename/move: forged and malformed posts,
@@ -38,3 +49,9 @@ so the updater can be tested offline (option `test_fake_gh`), and keeps WordPres
   Accept / Maybe / Decline visible, blue-to-green header), the signed-out confirm page and confirmation, the "Who is invited"
   part of the meeting form (group ticks its role, hand-ticked roles kept, people search) and the admin Invites & replies list.
   Run it after `e2e.py`: `node v213_qa.js <kit folder> [screenshot folder]`.
+- `v215_qa.js` (76 checks) covers 2.15 in Chromium at desktop and phone widths: the Meetings page is a list with
+  "+ Add meeting", the meeting form opens and closes as a pop-up (Cancel, ×, Esc; Edit opens it filled in and Esc
+  drops `edit=` from the address), an agenda uploaded from the pop-up lands in the Agenda section for the group and dated
+  the meeting day, a form error reopens the pop-up, the Meeting Records page and a record where Record attendance,
+  + Add motion, + Add action item and Update each open and save from a pop-up, old `?manage=meetings&record=` links,
+  and the WordPress admin menu order. Run it after `e2e.py`: `node v215_qa.js <kit folder> [screenshot folder]`.

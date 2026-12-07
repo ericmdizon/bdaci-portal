@@ -30,6 +30,7 @@ class BDACI_PA_Admin_Portal {
 			'bdaci-portal'           => 'users',
 			'bdaci-portal-docs'      => 'docs',
 			'bdaci-portal-meetings'  => 'meetings',
+			'bdaci-portal-records'   => 'records',
 			'bdaci-portal-signoffs'  => 'signoffs',
 			'bdaci-portal-person'    => 'person',
 			'bdaci-portal-test-data' => 'test',
@@ -145,6 +146,7 @@ class BDACI_PA_Admin_Portal {
 			'users'    => array( __CLASS__, 'front_users' ),
 			'docs'     => array( __CLASS__, 'page_docs' ),
 			'meetings' => array( __CLASS__, 'page_meetings' ),
+			'records'  => array( __CLASS__, 'page_records' ),
 			'signoffs' => array( __CLASS__, 'page_signoffs' ),
 			'person'   => array( __CLASS__, 'page_person' ),
 		);
@@ -234,6 +236,7 @@ class BDACI_PA_Admin_Portal {
 	public static function menu() {
 		add_submenu_page( 'bdaci-portal', __( 'Sections & Uploads', 'bdaci-portal-access' ), __( 'Sections & Uploads', 'bdaci-portal-access' ), 'bdaci_manage_portal', 'bdaci-portal-docs', array( __CLASS__, 'page_docs' ) );
 		add_submenu_page( 'bdaci-portal', __( 'Meetings', 'bdaci-portal-access' ), __( 'Meetings', 'bdaci-portal-access' ), 'bdaci_manage_portal', 'bdaci-portal-meetings', array( __CLASS__, 'page_meetings' ) );
+		add_submenu_page( 'bdaci-portal', __( 'Meeting Records', 'bdaci-portal-access' ), __( 'Meeting Records', 'bdaci-portal-access' ), 'bdaci_manage_portal', 'bdaci-portal-records', array( __CLASS__, 'page_records' ) );
 		add_submenu_page( 'bdaci-portal', __( 'Sign-off Audit Trail', 'bdaci-portal-access' ), __( 'Sign-off Audit Trail', 'bdaci-portal-access' ), 'bdaci_manage_portal', 'bdaci-portal-signoffs', array( __CLASS__, 'page_signoffs' ) );
 		add_submenu_page( 'bdaci-portal', __( 'QA Testing', 'bdaci-portal-access' ), __( 'QA Testing', 'bdaci-portal-access' ), 'bdaci_manage_portal', 'bdaci-portal-qa', array( 'BDACI_PA_QA', 'page' ) );
 		add_submenu_page( 'bdaci-portal', __( 'Directory details', 'bdaci-portal-access' ), __( 'Directory details', 'bdaci-portal-access' ), 'bdaci_manage_portal', 'bdaci-portal-person', array( __CLASS__, 'page_person' ) );
@@ -544,6 +547,7 @@ class BDACI_PA_Admin_Portal {
 		$out .= '<div role="group" aria-labelledby="bdaci-sec-h"><div class="pick-h"><b id="bdaci-sec-h">' . esc_html__( 'Section', 'bdaci-portal-access' ) . '</b><span class="small muted">' . esc_html__( 'Pick one or more. The file appears in each one.', 'bdaci-portal-access' ) . '</span></div>' . self::section_picks( 'sections', array() ) . '<input type="hidden" name="sections_sent" value="1"></div>';
 		$out .= '<div role="group" aria-labelledby="bdaci-who-h"><div class="pick-h"><b id="bdaci-who-h">' . esc_html__( 'Who can open it', 'bdaci-portal-access' ) . '</b><span class="small muted">' . esc_html__( 'Pick one or more. Portal Admins can always open everything.', 'bdaci-portal-access' ) . '</span></div>' . self::who_picks( 'who', array( 'board' ) ) . '</div>';
 		$out .= self::shows_panel();
+		$out .= self::draft_fields( 0 );
 		$out .= self::sign_fields( 0 );
 		$out .= '<div><button class="btn btn-primary" id="bdaci-upload-btn" type="submit">' . esc_html__( 'Upload', 'bdaci-portal-access' ) . '</button></div></form>';
 		echo $out; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
@@ -639,7 +643,7 @@ class BDACI_PA_Admin_Portal {
 			$edit  = self::form_open( 'doc_edit', 'bdaci_pa_doc_edit_' . $d->ID, 'style="display:grid;gap:12px;margin-top:10px"' ) . '<input type="hidden" name="id" value="' . (int) $d->ID . '">' .
 				'<div class="grid3"><div class="field" style="grid-column:span 2"><label for="bdaci-t-' . (int) $d->ID . '">' . esc_html__( 'Title', 'bdaci-portal-access' ) . '</label><input id="bdaci-t-' . (int) $d->ID . '" name="title" value="' . esc_attr( get_the_title( $d ) ) . '"><span class="small muted">' . esc_html__( 'The name members see in the lists.', 'bdaci-portal-access' ) . '</span></div><div class="field"><label for="bdaci-d-' . (int) $d->ID . '">' . esc_html__( 'Document date', 'bdaci-portal-access' ) . '</label><input id="bdaci-d-' . (int) $d->ID . '" type="date" name="doc_date" value="' . esc_attr( BDACI_PA_Sections::doc_date( $d->ID ) ) . '"></div></div>' .
 				'<div class="field"><label for="bdaci-fn-' . (int) $d->ID . '">' . esc_html__( 'File name', 'bdaci-portal-access' ) . '</label><span class="fn-row"><input id="bdaci-fn-' . (int) $d->ID . '" name="file_name" value="' . esc_attr( pathinfo( $file, PATHINFO_FILENAME ) ) . '" maxlength="120"><span class="fn-ext">.' . esc_html( strtolower( pathinfo( $file, PATHINFO_EXTENSION ) ) ) . '</span></span><span class="small muted">' . esc_html__( 'The name the file has when someone downloads it. The type (.pdf, .docx…) stays the same. Links to the document keep working.', 'bdaci-portal-access' ) . '</span></div>' .
-				'<div><div class="pick-h"><b>' . esc_html__( 'Section (move it here)', 'bdaci-portal-access' ) . '</b><span class="small muted">' . esc_html__( 'To move the file, untick where it is now and tick where it should go. Tick several to show it in more than one place.', 'bdaci-portal-access' ) . '</span></div>' . self::section_picks( 'sections', $secs, false ) . '</div><div><div class="pick-h"><b>' . esc_html__( 'Who can open it', 'bdaci-portal-access' ) . '</b></div>' . self::who_picks( 'who', BDACI_PA_Sections::level_to_who( $level ) ) . '</div>' . self::sign_fields( $d->ID ) .
+				'<div><div class="pick-h"><b>' . esc_html__( 'Section (move it here)', 'bdaci-portal-access' ) . '</b><span class="small muted">' . esc_html__( 'To move the file, untick where it is now and tick where it should go. Tick several to show it in more than one place.', 'bdaci-portal-access' ) . '</span></div>' . self::section_picks( 'sections', $secs, false ) . '</div><div><div class="pick-h"><b>' . esc_html__( 'Who can open it', 'bdaci-portal-access' ) . '</b></div>' . self::who_picks( 'who', BDACI_PA_Sections::level_to_who( $level ) ) . '</div>' . self::draft_fields( $d->ID ) . self::sign_fields( $d->ID ) .
 				'<div class="row-btns"><button class="btn btn-primary btn-sm" name="do" value="save">' . esc_html__( 'Save changes', 'bdaci-portal-access' ) . '</button><button class="btn btn-sm" name="do" value="delete" style="color:var(--danger)" onclick="return confirm(\'' . esc_js( __( 'Delete this file permanently?', 'bdaci-portal-access' ) ) . '\')">' . esc_html__( 'Delete', 'bdaci-portal-access' ) . '</button></div></form>';
 			$by    = get_userdata( $d->post_author );
 			$h    .= '<li style="align-items:flex-start">' . BDACI_PA_Portal::thumb( get_the_title( $d ), $file ) . '<div class="grow"><b><a href="' . esc_url( BDACI_PA_Documents::link( $d->ID ) ) . '" target="_blank" rel="noopener"' . BDACI_PA_Portal::view_attrs( $d->ID ) . '>' . esc_html( get_the_title( $d ) ) . '</a></b><span class="muted small">' . esc_html( date_i18n( 'M j, Y', strtotime( BDACI_PA_Sections::doc_date( $d->ID ) ) ) . ' · ' . ( $by ? sprintf( /* translators: 1: name, 2: date and time */ __( 'uploaded by %1$s on %2$s', 'bdaci-portal-access' ), $by->display_name, BDACI_PA_Portal::uploaded_at( $d ) ) : sprintf( /* translators: %s: date and time */ __( 'uploaded %s', 'bdaci-portal-access' ), BDACI_PA_Portal::uploaded_at( $d ) ) ) ) . ' · <span class="fn">' . esc_html( basename( $file ) ) . '</span> · <code>[bdaci_document id="' . (int) $d->ID . '"]</code></span><div class="tags">' . $tags . '</div>' . self::doc_changes( $d->ID ) . '<details><summary class="small">' . esc_html__( 'Edit, rename or move', 'bdaci-portal-access' ) . '</summary>' . $edit . '</details></div></li>';
@@ -817,6 +821,14 @@ class BDACI_PA_Admin_Portal {
 		}
 		$level = BDACI_PA_Sections::who_to_level( self::posted_list( 'who' ) );
 		update_post_meta( $id, BDACI_PA_Access::META, $level );
+		if ( '' !== self::posted( 'draft_form' ) ) {
+			$wd = BDACI_PA_Records::is_draft( $id );
+			$nd = '' !== self::posted( 'minutes_draft' ) && in_array( 'minutes', $new, true );
+			if ( $wd !== $nd ) {
+				BDACI_PA_Records::set_draft( $id, $nd );
+				$done[] = $nd ? __( 'Marked as draft minutes.', 'bdaci-portal-access' ) : __( 'Marked as approved minutes.', 'bdaci-portal-access' );
+			}
+		}
 		$was = BDACI_PA_Signoffs::doc_needs( $id );
 		BDACI_PA_Signoffs::set_doc_needs( $id, '' !== self::posted( 'ask_sign' ), self::posted( 'sign_statement' ) );
 		if ( $was !== BDACI_PA_Signoffs::doc_needs( $id ) ) {
@@ -825,6 +837,17 @@ class BDACI_PA_Admin_Portal {
 		}
 		BDACI_PA_Log::add( 'document_updated', '', get_current_user_id(), get_the_title( $id ) . ' (' . $level . ')' );
 		self::back( $u, trim( __( 'Document updated.', 'bdaci-portal-access' ) . ' ' . implode( ' ', $done ) ) );
+	}
+
+	/**
+	 * "Draft minutes" tick for the upload and edit forms.
+	 *
+	 * @param int $id Document (0 = new upload).
+	 * @return string HTML.
+	 */
+	private static function draft_fields( $id ) {
+		return '<div class="signask"><input type="hidden" name="draft_form" value="1"><label class="check"><input type="checkbox" name="minutes_draft" value="1"' . checked( $id && BDACI_PA_Records::is_draft( $id ), true, false ) . '> <b>' . esc_html__( 'These are draft minutes (not approved yet)', 'bdaci-portal-access' ) . '</b></label>' .
+			'<span class="small muted">' . esc_html__( 'Only for minutes. Draft minutes show with a Draft label on their meeting and at the top of Previous Meeting Minutes as "awaiting approval", not in the approved archive. They become approved when a motion to approve them is recorded on the next meeting\'s record.', 'bdaci-portal-access' ) . '</span></div>';
 	}
 
 	/**
@@ -981,7 +1004,60 @@ class BDACI_PA_Admin_Portal {
 	 * ------------------------------------------------------------------ */
 
 	/**
-	 * Meetings screen.
+	 * A pop-up window (modal dialog) used by the Meetings and Meeting Records screens.
+	 *
+	 * @param string $id    Element id.
+	 * @param string $title Heading.
+	 * @param string $body  Inner HTML (usually a form).
+	 * @param bool   $open  Open it as soon as the page loads.
+	 * @param string $clear Address to put in the address bar when it closes (drops ?edit=…).
+	 * @return string
+	 */
+	public static function modal( $id, $title, $body, $open = false, $clear = '' ) {
+		return '<dialog class="bp-modal" id="' . esc_attr( $id ) . '" aria-labelledby="' . esc_attr( $id ) . '-t"' . ( $open ? ' data-open="1"' : '' ) . ( $clear ? ' data-clear="' . esc_url( $clear ) . '"' : '' ) . '><div class="bp-modal-h"><h2 id="' . esc_attr( $id ) . '-t">' . esc_html( $title ) . '</h2><button type="button" class="bp-x" data-close aria-label="' . esc_attr__( 'Close', 'bdaci-portal-access' ) . '">&times;</button></div><div class="bp-modal-b">' . $body . '</div></dialog>';
+	}
+
+	/**
+	 * Button that opens a pop-up window.
+	 *
+	 * @param string $id    Dialog id.
+	 * @param string $label Label.
+	 * @param string $cls   Extra classes.
+	 * @return string
+	 */
+	public static function modal_btn( $id, $label, $cls = '' ) {
+		return '<button type="button" class="btn ' . esc_attr( $cls ) . '" data-modal="' . esc_attr( $id ) . '" aria-haspopup="dialog">' . esc_html( $label ) . '</button>';
+	}
+
+	/**
+	 * Script that opens and closes the pop-up windows (printed once per page).
+	 *
+	 * @return string
+	 */
+	public static function modal_script() {
+		static $done = false;
+		if ( $done ) {
+			return '';
+		}
+		$done = true;
+		return '<script>(function(){function open(d){if(!d)return;if(d.showModal){if(!d.open)d.showModal();}else{d.setAttribute("open","");}var f=d.querySelector(".bp-modal-b input:not([type=hidden]):not([type=radio]):not([type=checkbox]),.bp-modal-b select,.bp-modal-b textarea");if(f){setTimeout(function(){try{f.focus();}catch(e){}},30);}}document.addEventListener("click",function(e){var t=e.target;if(!t.closest)return;var b=t.closest("[data-modal]");if(b){e.preventDefault();open(document.getElementById(b.getAttribute("data-modal")));return;}var c=t.closest("[data-close]");if(c){var d=c.closest("dialog");if(d){e.preventDefault();d.close();}}});function init(){document.querySelectorAll("dialog.bp-modal").forEach(function(d){d.addEventListener("close",function(){var u=d.getAttribute("data-clear");if(u&&window.history&&history.replaceState){history.replaceState(null,"",u);d.removeAttribute("data-clear");}});if(d.hasAttribute("data-open")){open(d);}});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",init);}else{init();}})();</script>';
+	}
+
+	/**
+	 * Document kinds a meeting links to: field => [section, label].
+	 *
+	 * @return array
+	 */
+	public static function meeting_doc_kinds() {
+		return array(
+			'agenda'  => array( 'agenda_id', __( 'Agenda', 'bdaci-portal-access' ) ),
+			'package' => array( 'package_id', __( 'Meeting package', 'bdaci-portal-access' ) ),
+			'minutes' => array( 'minutes_id', __( 'Minutes', 'bdaci-portal-access' ) ),
+		);
+	}
+
+	/**
+	 * Meetings screen: the list of meetings, with buttons that open the meeting form in a pop-up window.
 	 */
 	public static function page_meetings() {
 		if ( ! current_user_can( 'bdaci_manage_portal' ) ) {
@@ -989,15 +1065,22 @@ class BDACI_PA_Admin_Portal {
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		$edit    = isset( $_GET['edit'] ) ? absint( $_GET['edit'] ) : 0;
+		$add     = ! empty( $_GET['add'] );
 		$replies = isset( $_GET['replies'] ) ? absint( $_GET['replies'] ) : 0;
+		$record  = isset( $_GET['record'] ) ? absint( $_GET['record'] ) : 0;
 		// phpcs:enable
+		if ( $record ) {
+			// Meeting records have their own page since 2.15; keep old links working.
+			self::page_records();
+			return;
+		}
 		$m = $edit ? BDACI_PA_Meetings::get( $edit ) : null;
-		self::open_page( __( 'Meetings', 'bdaci-portal-access' ) );
+		if ( $m && ! empty( $m->cancelled_at ) ) {
+			$m = null;
+		}
+		self::open_page( __( 'Meetings', 'bdaci-portal-access' ), __( 'Add meetings, send invites and attach the agenda, package and minutes.', 'bdaci-portal-access' ) );
 		self::notice();
 		echo '<div class="bp bp-admin">';
-		if ( $replies && ( $rm = BDACI_PA_Meetings::get( $replies ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.Found, Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure
-			echo '<section class="panel">' . BDACI_PA_Screens::event_detail( $rm ) . '<p style="margin-top:12px"><a href="' . esc_url( self::url( 'bdaci-portal-meetings' ) ) . '">' . esc_html__( '← All meetings', 'bdaci-portal-access' ) . '</a></p></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		}
 
 		$docs    = BDACI_PA_Documents::all();
 		$doc_sel = function ( $name, $cur, $prefer ) use ( $docs ) {
@@ -1006,7 +1089,7 @@ class BDACI_PA_Admin_Portal {
 			foreach ( $docs as $d ) {
 				$o .= '<option value="' . (int) $d->ID . '"' . selected( (int) $cur, (int) $d->ID, false ) . '>' . esc_html( get_the_title( $d ) . ' (' . BDACI_PA_Sections::doc_date( $d->ID ) . ')' ) . '</option>';
 			}
-			return '<select name="' . esc_attr( $name ) . '">' . $o . '</select>';
+			return '<select id="mt-' . esc_attr( $prefer ) . '" name="' . esc_attr( $name ) . '">' . $o . '</select>';
 		};
 		$groups = '';
 		foreach ( BDACI_PA_Meetings::groups() as $k => $g ) {
@@ -1019,19 +1102,36 @@ class BDACI_PA_Admin_Portal {
 			)[ $k ];
 			$groups .= self::pick( 'radio', 'grp', $k, ( $m ? $m->grp : 'board' ) === $k, $g[0], $sub, $c, 'cal' );
 		}
-		$f  = self::form_open( 'meeting_save', 'bdaci_pa_meeting_save', 'class="panel" style="display:grid;gap:14px"' ) . '<input type="hidden" name="id" value="' . (int) ( $m ? $m->id : 0 ) . '">';
-		$f .= '<h2>' . ( $m ? esc_html__( 'Edit meeting', 'bdaci-portal-access' ) : esc_html__( 'Add a meeting', 'bdaci-portal-access' ) ) . '</h2>';
+		$f  = self::form_open( 'meeting_save', 'bdaci_pa_meeting_save', 'class="mt-form" enctype="multipart/form-data" style="display:grid;gap:14px"' ) . '<input type="hidden" name="id" value="' . (int) ( $m ? $m->id : 0 ) . '">';
 		$f .= '<div><div class="pick-h"><b>' . esc_html__( 'Calendar group (colour, and who can see it)', 'bdaci-portal-access' ) . '</b></div><div class="picks who">' . $groups . '</div></div>';
 		$f .= '<div class="field"><label for="mt-title">' . esc_html__( 'Title', 'bdaci-portal-access' ) . '</label><input id="mt-title" name="title" required value="' . esc_attr( $m ? $m->title : '' ) . '" placeholder="' . esc_attr__( 'e.g. Board of Directors Meeting', 'bdaci-portal-access' ) . '"></div>';
 		$f .= '<div class="grid3"><div class="field"><label for="mt-date">' . esc_html__( 'Date', 'bdaci-portal-access' ) . '</label><input type="date" id="mt-date" name="date" required value="' . esc_attr( $m ? substr( $m->starts_at, 0, 10 ) : '' ) . '"></div><div class="field"><label for="mt-start">' . esc_html__( 'Start time', 'bdaci-portal-access' ) . '</label><input type="time" id="mt-start" name="start" required value="' . esc_attr( $m ? substr( $m->starts_at, 11, 5 ) : '18:00' ) . '"></div><div class="field"><label for="mt-end">' . esc_html__( 'End time (optional)', 'bdaci-portal-access' ) . '</label><input type="time" id="mt-end" name="end" value="' . esc_attr( $m && $m->ends_at ? substr( $m->ends_at, 11, 5 ) : '' ) . '"></div></div>';
 		$f .= '<div class="two" style="gap:12px"><div class="field"><label for="mt-loc">' . esc_html__( 'Location', 'bdaci-portal-access' ) . '</label><input id="mt-loc" name="location" value="' . esc_attr( $m ? $m->location : '' ) . '" placeholder="' . esc_attr__( 'BDACI Boardroom, Brockville', 'bdaci-portal-access' ) . '"></div><div class="field"><label for="mt-video">' . esc_html__( 'Microsoft Teams link (optional)', 'bdaci-portal-access' ) . '</label><input id="mt-video" name="video_url" type="url" value="' . esc_attr( $m ? $m->video_url : '' ) . '" placeholder="https://teams.microsoft.com/..."></div></div>';
-		$f .= '<div class="grid3"><div class="field"><label>' . esc_html__( 'Agenda', 'bdaci-portal-access' ) . '</label>' . $doc_sel( 'agenda_id', $m ? $m->agenda_id : 0, 'agenda' ) . '</div><div class="field"><label>' . esc_html__( 'Meeting package', 'bdaci-portal-access' ) . '</label>' . $doc_sel( 'package_id', $m ? $m->package_id : 0, 'package' ) . '</div><div class="field"><label>' . esc_html__( 'Minutes', 'bdaci-portal-access' ) . '</label>' . $doc_sel( 'minutes_id', $m ? $m->minutes_id : 0, 'minutes' ) . '</div></div><p class="small muted" style="margin-top:-6px">' . esc_html__( 'Upload the files on Sections & Uploads first, then pick them here. People only see the documents they are allowed to open.', 'bdaci-portal-access' ) . '</p>';
+		$f .= '<fieldset class="mt-docs"><legend>' . esc_html__( 'Agenda and meeting documents', 'bdaci-portal-access' ) . '</legend><div class="grid3">';
+		foreach ( self::meeting_doc_kinds() as $kind => $kd ) {
+			$f .= '<div class="field"><label for="mt-' . esc_attr( $kind ) . '">' . esc_html( $kd[1] ) . '</label>' . $doc_sel( $kd[0], $m ? $m->{$kd[0]} : 0, $kind ) .
+				'<label class="mt-up"><span class="small muted">' . esc_html__( 'or upload a new file', 'bdaci-portal-access' ) . '</span><input type="file" name="' . esc_attr( $kind ) . '_file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"></label>';
+			if ( 'minutes' === $kind ) {
+				$f .= '<input type="hidden" name="minutes_form" value="1"><label class="check" style="font-weight:400;margin-top:4px"><input type="checkbox" name="minutes_draft" value="1"' . checked( ! $m || ! $m->minutes_id || BDACI_PA_Records::is_draft( $m->minutes_id ), true, false ) . '> ' . esc_html__( 'Draft (not approved yet)', 'bdaci-portal-access' ) . '</label>';
+			}
+			$f .= '</div>';
+		}
+		$f .= '</div><p class="small muted" style="margin:8px 0 0">' . esc_html__( 'Pick a file already on Sections & Uploads, or upload one here: it is saved in the Agenda, Meeting package or Minutes section, dated the day of the meeting, for the meeting\'s group only. People only see the documents they are allowed to open.', 'bdaci-portal-access' ) . '</p></fieldset>';
 		$f .= '<div class="field"><label for="mt-notes">' . esc_html__( 'Agenda / notes (optional)', 'bdaci-portal-access' ) . '</label><textarea id="mt-notes" name="notes">' . esc_textarea( $m ? (string) $m->notes : '' ) . '</textarea><span class="small muted">' . esc_html__( 'Shown on the meeting and in the invite email under Agenda.', 'bdaci-portal-access' ) . '</span></div>';
 		$f .= self::invite_fields( $m );
-		$f .= '<div class="row-btns"><button class="btn btn-primary" type="submit">' . ( $m ? esc_html__( 'Save meeting', 'bdaci-portal-access' ) : esc_html__( 'Add meeting', 'bdaci-portal-access' ) ) . '</button>' . ( $m ? '<a class="btn" href="' . esc_url( self::url( 'bdaci-portal-meetings' ) ) . '">' . esc_html__( 'Cancel', 'bdaci-portal-access' ) . '</a>' : '' ) . '</div></form>';
-		echo $f; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		$f .= '<div class="row-btns bp-modal-f"><button class="btn btn-primary" type="submit">' . ( $m ? esc_html__( 'Save meeting', 'bdaci-portal-access' ) : esc_html__( 'Add meeting', 'bdaci-portal-access' ) ) . '</button><button type="button" class="btn" data-close>' . esc_html__( 'Cancel', 'bdaci-portal-access' ) . '</button></div></form>';
 
-		$all = BDACI_PA_Meetings::all();
+		$all      = BDACI_PA_Meetings::all();
+		$upcoming = array_filter( $all, static function ( $x ) { return ! BDACI_PA_Meetings::is_past( $x ) && empty( $x->cancelled_at ); } );
+		$records  = self::$front ? self::front_url( 'records' ) : self::url( 'bdaci-portal-records' );
+		echo '<section class="panel mt-toolbar"><div class="panel-h"><div><h2>' . esc_html__( 'Meetings and agendas', 'bdaci-portal-access' ) . '</h2><p class="small muted" style="margin:4px 0 0">' . esc_html( sprintf( /* translators: %d: number of meetings */ _n( '%d upcoming meeting.', '%d upcoming meetings.', count( $upcoming ), 'bdaci-portal-access' ), count( $upcoming ) ) ) . ' ' . esc_html__( 'Meetings show on Calendar, Meetings and the Home page for the people in their group.', 'bdaci-portal-access' ) . '</p></div><div class="row-btns">' .
+			self::modal_btn( 'bp-meeting-modal', __( '+ Add meeting', 'bdaci-portal-access' ), 'btn-primary' . ( $m ? ' mt-add-new' : '' ) ) .
+			'<a class="btn" href="' . esc_url( $records ) . '">' . esc_html__( 'Meeting Records', 'bdaci-portal-access' ) . ' &rarr;</a></div></div></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+
+		if ( $replies && ( $rm = BDACI_PA_Meetings::get( $replies ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.Found, Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure
+			echo '<section class="panel">' . BDACI_PA_Screens::event_detail( $rm ) . '<p style="margin-top:12px"><a href="' . esc_url( self::url( 'bdaci-portal-meetings' ) ) . '">' . esc_html__( '← All meetings', 'bdaci-portal-access' ) . '</a></p></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+
 		foreach ( array( 'upcoming' => __( 'Upcoming', 'bdaci-portal-access' ), 'past' => __( 'Past', 'bdaci-portal-access' ) ) as $when => $label ) {
 			$list = array_values( array_filter( $all, static function ( $x ) use ( $when ) { return ( 'past' === $when ) === BDACI_PA_Meetings::is_past( $x ); } ) );
 			if ( 'past' === $when ) {
@@ -1043,11 +1143,68 @@ class BDACI_PA_Admin_Portal {
 				$cx    = ! empty( $x->cancelled_at );
 				$reply = $cx ? '<span class="pill pill-err">' . esc_html__( 'Cancelled', 'bdaci-portal-access' ) . '</span>' : esc_html( sprintf( /* translators: 1-4: counts */ __( '%1$d accepted · %2$d maybe · %3$d declined · %4$d no reply', 'bdaci-portal-access' ), $ic['attending'], $ic['tentative'], $ic['regrets'], $ic[''] ) );
 				$g     = BDACI_PA_Meetings::groups()[ $x->grp ];
-				$rows .= '<tr><td class="tabnum"><b>' . esc_html( BDACI_PA_Meetings::fmt_short( $x->starts_at ) ) . '</b><br><span class="muted small">' . esc_html( BDACI_PA_Meetings::fmt_time( $x ) ) . '</span></td><td><b>' . esc_html( $x->title ) . '</b><br><span class="muted small">' . esc_html( $x->location ) . '</span></td><td><span class="pill ' . esc_attr( $g[1] ) . '">' . esc_html( $g[0] ) . '</span></td><td class="small">' . $reply . '</td><td style="white-space:nowrap">' . ( $cx ? '' : '<a class="btn btn-sm" href="' . esc_url( self::url( 'bdaci-portal-meetings&edit=' . $x->id ) ) . '">' . esc_html__( 'Edit', 'bdaci-portal-access' ) . '</a> ' ) . '<a class="btn btn-sm" href="' . esc_url( self::url( 'bdaci-portal-meetings&replies=' . $x->id ) ) . '">' . esc_html__( 'Invites & replies', 'bdaci-portal-access' ) . '</a> ' .
+				$dl    = array();
+				foreach ( self::meeting_doc_kinds() as $kd ) {
+					if ( $x->{$kd[0]} && get_post( $x->{$kd[0]} ) ) {
+						$dl[] = $kd[1];
+					}
+				}
+				$rows .= '<tr><td class="tabnum"><b>' . esc_html( BDACI_PA_Meetings::fmt_short( $x->starts_at ) ) . '</b><br><span class="muted small">' . esc_html( BDACI_PA_Meetings::fmt_time( $x ) ) . '</span></td><td><b>' . esc_html( $x->title ) . '</b><br><span class="muted small">' . esc_html( $x->location ) . '</span><br><span class="small ' . ( $dl ? '' : 'muted' ) . '">' . esc_html( $dl ? implode( ' · ', $dl ) : __( 'No agenda attached yet', 'bdaci-portal-access' ) ) . '</span></td><td><span class="pill ' . esc_attr( $g[1] ) . '">' . esc_html( $g[0] ) . '</span></td><td class="small">' . $reply . '</td><td><div class="mt-acts">' . ( $cx ? '' : '<a class="btn btn-sm" href="' . esc_url( self::url( 'bdaci-portal-meetings&edit=' . $x->id ) ) . '">' . esc_html__( 'Edit', 'bdaci-portal-access' ) . '</a> ' ) . '<a class="btn btn-sm" href="' . esc_url( self::url( 'bdaci-portal-meetings&replies=' . $x->id ) ) . '">' . esc_html__( 'Invites & replies', 'bdaci-portal-access' ) . '</a> ' .
+					( 'other' !== $x->grp ? '<a class="btn btn-sm' . ( 'past' === $when ? ' btn-primary' : '' ) . '" href="' . esc_url( self::url( 'bdaci-portal-records&record=' . $x->id ) ) . '">' . esc_html__( 'Meeting record', 'bdaci-portal-access' ) . '</a> ' : '' ) .
 					( ! $cx && 'upcoming' === $when ? self::form_open( 'meeting_cancel', 'bdaci_pa_meeting_cancel_' . $x->id, 'class="inline-form" onsubmit="return confirm(\'' . esc_js( __( 'Cancel this meeting? Everyone invited gets a cancellation email and it leaves their calendar.', 'bdaci-portal-access' ) ) . '\')"' ) . '<input type="hidden" name="id" value="' . (int) $x->id . '"><button class="btn btn-sm">' . esc_html__( 'Cancel meeting', 'bdaci-portal-access' ) . '</button></form> ' : '' ) .
-					self::form_open( 'meeting_delete', 'bdaci_pa_meeting_delete_' . $x->id, 'class="inline-form" onsubmit="return confirm(\'' . esc_js( __( 'Delete this meeting and its replies? If invites were sent for an upcoming meeting, everyone gets a cancellation.', 'bdaci-portal-access' ) ) . '\')"' ) . '<input type="hidden" name="id" value="' . (int) $x->id . '"><button class="btn btn-sm">' . esc_html__( 'Delete', 'bdaci-portal-access' ) . '</button></form></td></tr>';
+					self::form_open( 'meeting_delete', 'bdaci_pa_meeting_delete_' . $x->id, 'class="inline-form" onsubmit="return confirm(\'' . esc_js( __( 'Delete this meeting and its replies? If invites were sent for an upcoming meeting, everyone gets a cancellation.', 'bdaci-portal-access' ) ) . '\')"' ) . '<input type="hidden" name="id" value="' . (int) $x->id . '"><button class="btn btn-sm">' . esc_html__( 'Delete', 'bdaci-portal-access' ) . '</button></form></div></td></tr>';
 			}
-			echo '<section class="panel"><h2>' . esc_html( $label ) . '</h2><div class="tablewrap"><table><thead><tr><th>' . esc_html__( 'Date', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Meeting', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Group', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Replies', 'bdaci-portal-access' ) . '</th><th></th></tr></thead><tbody>' . ( $rows ? $rows : '<tr><td colspan="5" class="muted">' . esc_html__( 'No meetings.', 'bdaci-portal-access' ) . '</td></tr>' ) . '</tbody></table></div></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			$empty = 'upcoming' === $when ? '<p class="muted" style="margin:0 0 8px">' . esc_html__( 'No upcoming meetings.', 'bdaci-portal-access' ) . '</p>' . self::modal_btn( 'bp-meeting-modal', __( '+ Add meeting', 'bdaci-portal-access' ), 'btn-sm' ) : '<p class="muted">' . esc_html__( 'No meetings.', 'bdaci-portal-access' ) . '</p>';
+			echo '<section class="panel"><h2>' . esc_html( $label ) . '</h2>' . ( $rows ? '<div class="tablewrap"><table><thead><tr><th>' . esc_html__( 'Date', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Meeting', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Group', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Replies', 'bdaci-portal-access' ) . '</th><th></th></tr></thead><tbody>' . $rows . '</tbody></table></div>' : $empty ) . '</section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+		$clear = $m ? self::url( 'bdaci-portal-meetings' ) : ( $add ? self::url( 'bdaci-portal-meetings' ) : '' );
+		echo self::modal( 'bp-meeting-modal', $m ? __( 'Edit meeting', 'bdaci-portal-access' ) : __( 'Add a meeting', 'bdaci-portal-access' ), $f, $m || $add, $clear ) . self::modal_script(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		if ( $m ) {
+			// "+ Add meeting" while an edit form is loaded: open a blank form instead.
+			echo '<script>(function(){var b=document.querySelectorAll(".mt-add-new");b.forEach(function(x){x.removeAttribute("data-modal");x.addEventListener("click",function(){location.href=' . wp_json_encode( self::url( 'bdaci-portal-meetings&add=1' ) ) . ';});});})();</script>';
+		}
+		echo '</div></div>';
+	}
+
+	/**
+	 * Meeting Records screen: pick a meeting, then record attendance, motions and action items in pop-up windows.
+	 */
+	public static function page_records() {
+		if ( ! current_user_can( 'bdaci_manage_portal' ) ) {
+			return;
+		}
+		$record = isset( $_GET['record'] ) ? absint( $_GET['record'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		self::open_page( __( 'Meeting Records', 'bdaci-portal-access' ), __( 'Attendance, motions and action items for each meeting.', 'bdaci-portal-access' ) );
+		self::notice();
+		echo '<div class="bp bp-admin">';
+		$rec = $record ? BDACI_PA_Meetings::get( $record ) : null;
+		if ( $rec ) {
+			echo BDACI_PA_Records::page( $rec ) . self::modal_script() . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			return;
+		}
+		$meetings = self::$front ? self::front_url( 'meetings' ) : self::url( 'bdaci-portal-meetings' );
+		echo '<section class="panel mt-toolbar"><div class="panel-h"><div><h2>' . esc_html__( 'Meeting records', 'bdaci-portal-access' ) . '</h2><p class="small muted" style="margin:4px 0 0">' . esc_html__( 'Open a meeting to record who attended, the motions and decisions, and action items. What you record shows on the meeting in Calendar and Meetings for everyone in its group.', 'bdaci-portal-access' ) . '</p></div><div class="row-btns"><a class="btn btn-primary" href="' . esc_url( self::url( 'bdaci-portal-meetings&add=1' ) ) . '">' . esc_html__( '+ Add meeting', 'bdaci-portal-access' ) . '</a><a class="btn" href="' . esc_url( $meetings ) . '">&larr; ' . esc_html__( 'Meetings', 'bdaci-portal-access' ) . '</a></div></div></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		$all = array_values( array_filter( BDACI_PA_Meetings::all(), static function ( $x ) { return 'other' !== $x->grp && empty( $x->cancelled_at ); } ) );
+		foreach ( array( 'past' => __( 'Held', 'bdaci-portal-access' ), 'upcoming' => __( 'Coming up', 'bdaci-portal-access' ) ) as $when => $label ) {
+			$list = array_values( array_filter( $all, static function ( $x ) use ( $when ) { return ( 'past' === $when ) === BDACI_PA_Meetings::is_past( $x ); } ) );
+			if ( 'past' === $when ) {
+				$list = array_reverse( $list );
+			}
+			$rows = '';
+			foreach ( $list as $x ) {
+				$g    = BDACI_PA_Meetings::groups()[ $x->grp ];
+				$a    = BDACI_PA_Records::attendance( $x );
+				$mot  = count( BDACI_PA_Records::items( $x->id, 'motion' ) );
+				$act  = count( BDACI_PA_Records::items( $x->id, 'action' ) );
+				$bits = array(
+					$a['saved'] ? sprintf( /* translators: %d: people */ __( 'Attendance: %d present', 'bdaci-portal-access' ), count( $a['present'] ) ) : __( 'Attendance not recorded', 'bdaci-portal-access' ),
+					sprintf( /* translators: %d: motions */ _n( '%d motion', '%d motions', $mot, 'bdaci-portal-access' ), $mot ),
+					sprintf( /* translators: %d: action items */ _n( '%d action item', '%d action items', $act, 'bdaci-portal-access' ), $act ),
+				);
+				$min   = $x->minutes_id && get_post( $x->minutes_id ) ? BDACI_PA_Records::pill( $x->minutes_id ) : '<span class="muted small">' . esc_html__( 'No minutes yet', 'bdaci-portal-access' ) . '</span>';
+				$rows .= '<tr><td class="tabnum"><b>' . esc_html( BDACI_PA_Meetings::fmt_short( $x->starts_at ) ) . '</b><br><span class="muted small">' . esc_html( BDACI_PA_Meetings::fmt_time( $x ) ) . '</span></td><td><b>' . esc_html( $x->title ) . '</b><br><span class="muted small">' . esc_html( implode( ' · ', $bits ) ) . '</span></td><td><span class="pill ' . esc_attr( $g[1] ) . '">' . esc_html( $g[0] ) . '</span></td><td>' . $min . '</td><td style="white-space:nowrap"><a class="btn btn-sm' . ( 'past' === $when ? ' btn-primary' : '' ) . '" href="' . esc_url( self::url( 'bdaci-portal-records&record=' . $x->id ) ) . '">' . esc_html__( 'Open record', 'bdaci-portal-access' ) . '</a></td></tr>';
+			}
+			echo '<section class="panel"><h2>' . esc_html( $label ) . '</h2>' . ( $rows ? '<div class="tablewrap"><table><thead><tr><th>' . esc_html__( 'Date', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Meeting', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Group', 'bdaci-portal-access' ) . '</th><th>' . esc_html__( 'Minutes', 'bdaci-portal-access' ) . '</th><th></th></tr></thead><tbody>' . $rows . '</tbody></table></div>' : '<p class="muted">' . esc_html__( 'No meetings.', 'bdaci-portal-access' ) . '</p>' ) . '</section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		echo '</div></div>';
 	}
@@ -1075,11 +1232,28 @@ class BDACI_PA_Admin_Portal {
 		if ( $before && ! empty( $before->cancelled_at ) ) {
 			self::back( self::url( 'bdaci-portal-meetings' ), __( 'This meeting was cancelled and can no longer be changed. Add a new meeting instead.', 'bdaci-portal-access' ), 'error' );
 		}
+		// Files uploaded straight from the meeting form (2.15): saved in the matching section, for the meeting's group.
+		$made = array();
+		foreach ( self::meeting_doc_kinds() as $kind => $kd ) {
+			$up = self::meeting_upload( $kind, $kd[1], $data );
+			if ( is_wp_error( $up ) ) {
+				self::drop_uploads( $made );
+				self::back( self::url( 'bdaci-portal-meetings' . ( $id ? '&edit=' . $id : '&add=1' ) ), $up->get_error_message(), 'error' );
+			}
+			if ( $up ) {
+				$made[]          = $up;
+				$data[ $kd[0] ]  = $up;
+			}
+		}
 		$r = BDACI_PA_Meetings::save( $data, $id );
 		if ( is_wp_error( $r ) ) {
-			self::back( self::url( 'bdaci-portal-meetings' . ( $id ? '&edit=' . $id : '' ) ), $r->get_error_message(), 'error' );
+			self::drop_uploads( $made );
+			self::back( self::url( 'bdaci-portal-meetings' . ( $id ? '&edit=' . $id : '&add=1' ) ), $r->get_error_message(), 'error' );
 		}
 		$after = BDACI_PA_Meetings::get( $r );
+		if ( $after->minutes_id && ! empty( $_POST['minutes_form'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() above.
+			BDACI_PA_Records::set_draft( (int) $after->minutes_id, ! empty( $_POST['minutes_draft'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		}
 		$done  = BDACI_PA_Invites::after_save( $before, $after, $send );
 		$msg   = $id ? __( 'Meeting saved.', 'bdaci-portal-access' ) : __( 'Meeting added. It now shows on the calendar for the people invited.', 'bdaci-portal-access' );
 		$bits  = array();
@@ -1107,6 +1281,52 @@ class BDACI_PA_Admin_Portal {
 			$msg .= ' ' . __( 'Nobody is invited yet: tick a role or people under Who is invited.', 'bdaci-portal-access' );
 		}
 		self::back( self::url( 'bdaci-portal-meetings&replies=' . (int) $r ), $msg );
+	}
+
+	/**
+	 * Store a file chosen in the meeting form's "or upload a new file" box.
+	 *
+	 * @param string $kind  agenda|package|minutes.
+	 * @param string $label Label.
+	 * @param array  $data  Posted meeting fields.
+	 * @return int|WP_Error|false Attachment ID, error, or false when no file was chosen.
+	 */
+	private static function meeting_upload( $kind, $label, array $data ) {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Checked by guard() in the caller.
+		$key = $kind . '_file';
+		if ( empty( $_FILES[ $key ]['name'] ) || is_array( $_FILES[ $key ]['name'] ) || UPLOAD_ERR_NO_FILE === (int) $_FILES[ $key ]['error'] ) {
+			return false;
+		}
+		// phpcs:enable
+		$title = trim( (string) $data['title'] );
+		if ( '' === $title || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $data['date'] ) ) {
+			return new WP_Error( 'bdaci_meeting', __( 'Enter a title, a date and a start time.', 'bdaci-portal-access' ) );
+		}
+		$grp   = isset( BDACI_PA_Meetings::groups()[ $data['grp'] ] ) ? $data['grp'] : 'board';
+		$level = BDACI_PA_Meetings::groups()[ $grp ][2];
+		$_FILES['bdaci_pa_single'] = $_FILES[ $key ]; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		/* translators: 1: meeting title, 2: Agenda/Minutes…, 3: date */
+		$id = BDACI_PA_Documents::upload( 'bdaci_pa_single', sprintf( __( '%1$s %2$s, %3$s', 'bdaci-portal-access' ), $title, $label, BDACI_PA_Meetings::fmt_short( $data['date'] . ' 00:00:00' ) ), $level );
+		unset( $_FILES['bdaci_pa_single'] );
+		if ( is_wp_error( $id ) ) {
+			/* translators: 1: Agenda/Minutes…, 2: reason */
+			return new WP_Error( 'bdaci_meeting', sprintf( __( '%1$s not uploaded: %2$s', 'bdaci-portal-access' ), $label, $id->get_error_message() ) );
+		}
+		BDACI_PA_Sections::set_doc_sections( $id, array( $kind ) );
+		update_post_meta( $id, '_bdaci_doc_date', $data['date'] );
+		BDACI_PA_Log::add( 'document_uploaded', '', get_current_user_id(), get_the_title( $id ) . ' (' . $level . ')' );
+		return (int) $id;
+	}
+
+	/**
+	 * Remove files uploaded from a meeting form that could not be saved.
+	 *
+	 * @param int[] $ids Attachment IDs.
+	 */
+	private static function drop_uploads( array $ids ) {
+		foreach ( $ids as $id ) {
+			wp_delete_attachment( $id, true );
+		}
 	}
 
 	/**

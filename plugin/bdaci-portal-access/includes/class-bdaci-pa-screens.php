@@ -109,6 +109,9 @@ class BDACI_PA_Screens {
 		foreach ( $def as $k => $label ) {
 			$id = (int) $m->$k;
 			if ( $id && get_post( $id ) && BDACI_PA_Sections::can_open( $id ) ) {
+				if ( 'minutes_id' === $k && BDACI_PA_Records::is_draft( $id ) ) {
+					$label = __( 'Minutes (draft)', 'bdaci-portal-access' );
+				}
 				$out[ $k ] = '<a class="' . esc_attr( $class ) . '" href="' . esc_url( BDACI_PA_Documents::link( $id ) ) . '" target="_blank" rel="noopener"' . BDACI_PA_Portal::view_attrs( $id ) . '>' . self::e( $label ) . '</a>';
 			}
 		}
@@ -246,6 +249,9 @@ class BDACI_PA_Screens {
 		}
 		foreach ( BDACI_PA_Signoffs::docs_to_sign( $uid ) as $d ) {
 			$tasks[] = '<li><span class="pill pill-warn">' . esc_html__( 'Sign-off', 'bdaci-portal-access' ) . '</span><div class="grow"><b>' . self::e( get_the_title( $d ) ) . '</b><span class="muted small">' . esc_html__( 'Read the document and sign off', 'bdaci-portal-access' ) . '</span></div><a class="btn btn-sm" href="' . esc_url( BDACI_PA_Documents::link( $d->ID ) ) . '" target="_blank" rel="noopener"' . BDACI_PA_Portal::view_attrs( $d->ID ) . '>' . esc_html__( 'Open', 'bdaci-portal-access' ) . '</a></li>';
+		}
+		foreach ( BDACI_PA_Records::mine( $uid ) as $pair ) {
+			$tasks[] = '<li><span class="pill pill-warn">' . esc_html__( 'Action item', 'bdaci-portal-access' ) . '</span><div class="grow"><b>' . self::e( $pair[0]->body ) . '</b><span class="muted small">' . self::e( trim( ( '' !== $pair[0]->due ? sprintf( /* translators: %s: when */ __( 'When: %s', 'bdaci-portal-access' ), $pair[0]->due ) . ' · ' : '' ) . sprintf( /* translators: %s: date */ __( 'from the meeting of %s', 'bdaci-portal-access' ), BDACI_PA_Meetings::fmt_short( $pair[1]->starts_at ) ) ) ) . '</span></div><a class="btn btn-sm" href="' . esc_url( BDACI_PA_Portal::url( 'meetings' ) ) . '#actions">' . esc_html__( 'Open', 'bdaci-portal-access' ) . '</a></li>';
 		}
 		if ( $m && ! BDACI_PA_Meetings::rsvp( $m->id, $uid ) ) {
 			$tasks[] = '<li><span class="pill pill-muted">RSVP</span><div class="grow"><b>' . self::e( $m->title ) . '</b><span class="muted small">' . self::e( BDACI_PA_Meetings::fmt_short( $m->starts_at ) ) . '</span></div><a class="btn btn-sm" href="#next">' . esc_html__( 'Respond', 'bdaci-portal-access' ) . '</a></li>';
@@ -429,6 +435,11 @@ class BDACI_PA_Screens {
 		}
 		$docs = self::meeting_docs( $m );
 		$h   .= '<div class="row-btns" style="margin-top:14px">' . ( $docs ? implode( '', $docs ) : '<span class="muted small">' . ( $past ? esc_html__( 'No documents were posted.', 'bdaci-portal-access' ) : esc_html__( 'The agenda will be posted about one week before the meeting.', 'bdaci-portal-access' ) ) . '</span>' ) . '</div>';
+		$h .= BDACI_PA_Records::before_box( $m );
+		$h .= BDACI_PA_Records::view( $m );
+		if ( current_user_can( 'bdaci_manage_portal' ) && 'other' !== $m->grp && ! is_admin() && ! BDACI_PA_Admin_Portal::$front ) {
+			$h .= '<p style="margin-top:12px"><a class="btn btn-sm" href="' . esc_url( BDACI_PA_Admin_Portal::front_url( 'records', array( 'record' => (int) $m->id ) ) ) . '">' . esc_html__( 'Edit meeting record', 'bdaci-portal-access' ) . '</a></p>';
+		}
 		if ( BDACI_PA_Meetings::sees_replies( $uid ) ) {
 			$h .= BDACI_PA_Admin_Portal::invite_panel( $m );
 		}
@@ -465,7 +476,7 @@ class BDACI_PA_Screens {
 					continue;
 				}
 				$docs = self::meeting_docs( $m );
-				$r   .= '<tr><td class="tabnum" style="white-space:nowrap"><b>' . self::e( BDACI_PA_Meetings::fmt_short( $m->starts_at ) ) . '</b><br><span class="muted small">' . self::e( BDACI_PA_Meetings::fmt_time( $m ) ) . '</span></td><td><b>' . self::e( $m->title ) . '</b><br><span class="muted small">' . self::e( $m->location ) . '</span></td><td>' . self::pill( $m->grp ) . '</td><td><div class="row-btns" style="gap:6px">' . ( $docs ? implode( '', $docs ) : '<span class="muted small">' . ( $past ? '–' : esc_html__( 'Not posted yet', 'bdaci-portal-access' ) ) . '</span>' ) . '</div></td></tr>';
+				$r   .= '<tr><td class="tabnum" style="white-space:nowrap"><b>' . self::e( BDACI_PA_Meetings::fmt_short( $m->starts_at ) ) . '</b><br><span class="muted small">' . self::e( BDACI_PA_Meetings::fmt_time( $m ) ) . '</span></td><td><b><a href="' . esc_url( add_query_arg( array( 'cal' => substr( $m->starts_at, 0, 7 ), 'ev' => (int) $m->id ), BDACI_PA_Portal::url( 'calendar' ) ) ) . '#evdetail">' . self::e( $m->title ) . '</a></b><br><span class="muted small">' . self::e( $m->location ) . '</span>' . ( BDACI_PA_Records::has_record( $m ) ? ' <span class="pill pill-muted">' . esc_html__( 'Record', 'bdaci-portal-access' ) . '</span>' : '' ) . '</td><td>' . self::pill( $m->grp ) . '</td><td><div class="row-btns" style="gap:6px">' . ( $docs ? implode( '', $docs ) : '<span class="muted small">' . ( $past ? '–' : esc_html__( 'Not posted yet', 'bdaci-portal-access' ) ) . '</span>' ) . '</div></td></tr>';
 			}
 			return $r;
 		};
@@ -474,7 +485,8 @@ class BDACI_PA_Screens {
 		};
 		return BDACI_PA_Portal::head( __( 'Meetings', 'bdaci-portal-access' ), __( 'Current and upcoming meetings with agendas, meeting packages and minutes. PDFs open in your browser.', 'bdaci-portal-access' ), $right ) .
 			$tbl( __( 'Upcoming', 'bdaci-portal-access' ), $rows( BDACI_PA_Meetings::for_user( $uid, 'upcoming' ), false ) ) .
-			$tbl( __( 'Recent', 'bdaci-portal-access' ), $rows( array_slice( BDACI_PA_Meetings::for_user( $uid, 'past' ), 0, 30 ), true ) );
+			$tbl( __( 'Recent', 'bdaci-portal-access' ), $rows( array_slice( BDACI_PA_Meetings::for_user( $uid, 'past' ), 0, 30 ), true ) ) .
+			BDACI_PA_Records::actions_panel( $uid );
 	}
 
 	/* ---------------------------------------------------------------------
@@ -524,11 +536,12 @@ class BDACI_PA_Screens {
 		$h .= '</div>';
 		$f  = $folders[ $cur ];
 		if ( 'minutes' === $cur ) {
-			$all   = BDACI_PA_Sections::docs( array( 'section' => 'minutes', 'exclude' => array( 'edu', 'fincom' ) ) );
-			$years = self::years_of( $all );
-			$year  = in_array( self::arg( 'year' ), $years, true ) ? self::arg( 'year' ) : ( $years[0] ?? '' );
-			$docs  = array_filter( $all, static function ( $d ) use ( $year ) { return 0 === strpos( BDACI_PA_Sections::doc_date( $d->ID ), $year ); } );
-			$body  = ( $years ? self::year_tabs( $years, $year, array( 'folder' => 'minutes' ) ) : '' ) . self::doc_list( array_values( $docs ), __( 'No minutes have been posted yet.', 'bdaci-portal-access' ), 'minutes' );
+			$all    = BDACI_PA_Records::without_drafts( BDACI_PA_Sections::docs( array( 'section' => 'minutes', 'exclude' => array( 'edu', 'fincom' ) ) ) );
+			$drafts = BDACI_PA_Records::drafts( array( 'edu', 'fincom' ) );
+			$years  = self::years_of( $all );
+			$year   = in_array( self::arg( 'year' ), $years, true ) ? self::arg( 'year' ) : ( $years[0] ?? '' );
+			$docs   = array_filter( $all, static function ( $d ) use ( $year ) { return 0 === strpos( BDACI_PA_Sections::doc_date( $d->ID ), $year ); } );
+			$body   = ( $drafts ? '<div class="note" style="margin-bottom:12px"><b>' . esc_html__( 'Draft minutes awaiting approval', 'bdaci-portal-access' ) . '</b><ul class="list" style="margin-top:8px">' . implode( '', array_map( static function ( $d ) { return BDACI_PA_Portal::doc_item( $d, null, 'minutes' ); }, $drafts ) ) . '</ul></div>' : '' ) . ( $years ? self::year_tabs( $years, $year, array( 'folder' => 'minutes' ) ) : '' ) . self::doc_list( array_values( $docs ), __( 'No approved minutes yet.', 'bdaci-portal-access' ), 'minutes' );
 		} else {
 			$note = '';
 			if ( BDACI_PA_Sections::is_hidden( $cur ) ) {
@@ -573,7 +586,7 @@ class BDACI_PA_Screens {
 		}
 		$badge = $next ? '<span class="pill ' . $pill . '">' . self::e( sprintf( /* translators: %s: date */ __( 'Next meeting %s', 'bdaci-portal-access' ), BDACI_PA_Meetings::fmt_short( $next->starts_at ) ) ) . '</span>' : '';
 		$cur   = '<section class="panel"><div class="panel-h"><h2>' . esc_html__( 'Current agenda & minutes', 'bdaci-portal-access' ) . '</h2>' . $badge . '</div>' . self::doc_list( array_values( $current ), __( 'Nothing posted for the next meeting yet.', 'bdaci-portal-access' ) ) . '</section>';
-		$all   = BDACI_PA_Sections::docs( array( 'all_of' => array( $sec, 'minutes' ) ) );
+		$all   = BDACI_PA_Records::without_drafts( BDACI_PA_Sections::docs( array( 'all_of' => array( $sec, 'minutes' ) ) ) );
 		$years = self::years_of( $all );
 		$year  = in_array( self::arg( 'year' ), $years, true ) ? self::arg( 'year' ) : ( $years[0] ?? '' );
 		$docs  = array_values( array_filter( $all, static function ( $d ) use ( $year ) { return 0 === strpos( BDACI_PA_Sections::doc_date( $d->ID ), $year ); } ) );
