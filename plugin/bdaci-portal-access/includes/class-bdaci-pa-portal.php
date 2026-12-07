@@ -724,6 +724,7 @@ class BDACI_PA_Portal {
 			'signoffs' => __( 'Sign-off Audit Trail', 'bdaci-portal-access' ),
 			'docs'     => __( 'Sections & Uploads', 'bdaci-portal-access' ),
 			'meetings' => __( 'Meetings', 'bdaci-portal-access' ),
+			'records'  => __( 'Meeting Records', 'bdaci-portal-access' ),
 			'qa'       => __( 'QA Testing', 'bdaci-portal-access' ),
 			'log'      => __( 'Activity Log', 'bdaci-portal-access' ),
 			'test'     => __( 'Test data', 'bdaci-portal-access' ),
@@ -876,6 +877,7 @@ class BDACI_PA_Portal {
 				'signoffs' => __( 'Sign-off Audit Trail', 'bdaci-portal-access' ),
 				'docs'     => __( 'Sections & Uploads', 'bdaci-portal-access' ),
 				'meetings' => __( 'Meetings', 'bdaci-portal-access' ),
+				'records'  => __( 'Meeting Records', 'bdaci-portal-access' ),
 				'qa'       => __( 'QA Testing', 'bdaci-portal-access' ),
 				'log'      => __( 'Activity Log', 'bdaci-portal-access' ),
 			);

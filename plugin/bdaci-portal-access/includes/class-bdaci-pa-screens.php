@@ -438,7 +438,7 @@ class BDACI_PA_Screens {
 		$h .= BDACI_PA_Records::before_box( $m );
 		$h .= BDACI_PA_Records::view( $m );
 		if ( current_user_can( 'bdaci_manage_portal' ) && 'other' !== $m->grp && ! is_admin() && ! BDACI_PA_Admin_Portal::$front ) {
-			$h .= '<p style="margin-top:12px"><a class="btn btn-sm" href="' . esc_url( BDACI_PA_Admin_Portal::front_url( 'meetings', array( 'record' => (int) $m->id ) ) ) . '">' . esc_html__( 'Edit meeting record', 'bdaci-portal-access' ) . '</a></p>';
+			$h .= '<p style="margin-top:12px"><a class="btn btn-sm" href="' . esc_url( BDACI_PA_Admin_Portal::front_url( 'records', array( 'record' => (int) $m->id ) ) ) . '">' . esc_html__( 'Edit meeting record', 'bdaci-portal-access' ) . '</a></p>';
 		}
 		if ( BDACI_PA_Meetings::sees_replies( $uid ) ) {
 			$h .= BDACI_PA_Admin_Portal::invite_panel( $m );

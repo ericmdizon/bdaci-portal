@@ -43,3 +43,9 @@ Run it after `e2e.py`: `S=/path/to/kit python3 v214_records.py`.
   Accept / Maybe / Decline visible, blue-to-green header), the signed-out confirm page and confirmation, the "Who is invited"
   part of the meeting form (group ticks its role, hand-ticked roles kept, people search) and the admin Invites & replies list.
   Run it after `e2e.py`: `node v213_qa.js <kit folder> [screenshot folder]`.
+- `v215_qa.js` (76 checks) covers 2.15 in Chromium at desktop and phone widths: the Meetings page is a list with
+  "+ Add meeting", the meeting form opens and closes as a pop-up (Cancel, ×, Esc; Edit opens it filled in and Esc
+  drops `edit=` from the address), an agenda uploaded from the pop-up lands in the Agenda section for the group and dated
+  the meeting day, a form error reopens the pop-up, the Meeting Records page and a record where Record attendance,
+  + Add motion, + Add action item and Update each open and save from a pop-up, old `?manage=meetings&record=` links,
+  and the WordPress admin menu order. Run it after `e2e.py`: `node v215_qa.js <kit folder> [screenshot folder]`.

@@ -1,7 +1,7 @@
 === BDACI Portal Access ===
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 2.14.0
+Stable tag: 2.15.0
 License: GPLv2 or later
 
 Restricts the BDACI Board & Committee Governance Portal to authorized users.
@@ -26,6 +26,13 @@ Shortcodes:
 See SETUP-GUIDE.md for installation and Microsoft/Google setup.
 
 == Changelog ==
+
+= 2.15.0 =
+* Meetings and meeting records each have their own admin page, and adding or changing anything opens a pop-up window instead of a long form on the page.
+* Portal admin › Meetings (also WordPress admin › BDACI Portal › Meetings) lists the meetings with a "+ Add meeting" button. The meeting form (group, date and time, place, Teams link, agenda, package, minutes, notes, who is invited) opens in a pop-up; Edit opens the same pop-up filled in.
+* Agenda, meeting package and minutes can be uploaded straight from the meeting pop-up ("or upload a new file"): the file goes in the matching section, for the meeting's group, dated the day of the meeting. The list shows which documents each meeting has.
+* New Portal admin › Meeting Records page (WordPress admin › BDACI Portal › Meeting Records): meetings held and coming up with attendance, motions, action items and minutes status. On a record, Record attendance, + Add motion, + Add action item and Update open pop-ups; the page shows the lists and an attendance summary. Old ?manage=meetings&record=ID links still open the record.
+* QA Testing: MEET-06 to MEET-08; record steps updated. No database change.
 
 = 2.14.0 =
 * Meeting records, modelled on BDACI's Board agenda and minutes. New Portal admin › Meetings › Meeting record for every Board and committee meeting.

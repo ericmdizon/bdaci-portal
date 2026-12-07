@@ -630,3 +630,33 @@
 .bp ul.upd { list-style: none; margin: 6px 0 0; padding: 0 0 0 10px; border-left: 3px solid var(--line); display: grid; gap: 3px; font-size: .9rem; }
 .bp .before-box summary { cursor: pointer; font-weight: 700; }
 @media (max-width: 600px) { .bp .att-dl div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* 2.15: pop-up windows for the Meetings and Meeting Records admin screens */
+dialog.bp-modal { width: min(820px, 96vw); max-height: 92vh; padding: 0; overflow: hidden; display: none; flex-direction: column; font-family: var(--font-body); font-size: 14px; color: var(--fg); background: var(--surface); }
+dialog.bp-modal[open] { display: flex; }
+.bp-modal-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--surface); position: relative; }
+.bp-modal-h::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--grad); }
+.bp-modal-h h2 { margin: 0; font-family: var(--font-head); font-size: 1.2rem; }
+.bp-modal .bp-x { border: 0; background: transparent; font-size: 28px; line-height: 1; width: 40px; height: 40px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+.bp-modal .bp-x:hover, .bp-modal .bp-x:focus-visible { background: var(--bg); color: var(--fg); }
+.bp-modal-b { padding: 16px 20px 0; overflow: auto; }
+.bp-modal-f { position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); margin: 4px -20px 0; padding: 12px 20px; }
+.bp-modal .mt-docs { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px 14px; margin: 0; }
+.bp-modal .mt-docs legend { padding: 0 6px; font-weight: 700; }
+.bp-modal .mt-up { display: grid; gap: 2px; margin-top: 6px; font-weight: 400; }
+.bp-modal .mt-up input[type=file] { font-size: 13px; max-width: 100%; }
+.bp .mt-toolbar .panel-h { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+.bp .rec-tools { margin-top: 14px; }
+.bp .rec-att { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.bp .rec-att dt { font-weight: 700; }
+.bp .rec-att dd { margin: 0; }
+@media (max-width: 640px) {
+	dialog.bp-modal { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; margin: 0; }
+	.bp-modal-b { padding: 14px 14px 0; }
+	.bp-modal-f { margin: 4px -14px 0; padding: 12px 14px; }
+	.bp-modal .grid3, .bp-modal .two { grid-template-columns: minmax(0, 1fr) !important; }
+	.bp .rec-att { grid-template-columns: 1fr; }
+}
+.bp-modal .mt-docs .field { align-content: start; }
+.bp .mt-acts { display: flex; flex-wrap: wrap; gap: 6px; min-width: 200px; }
+.bp .mt-acts .inline-form { display: contents; }

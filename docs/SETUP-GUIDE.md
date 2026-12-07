@@ -112,8 +112,8 @@ location ~* /wp-content/uploads/bdaci-portal-private-[a-z0-9]+/ { deny all; }
 
 ## 7. Meetings and the calendar (BDACI Portal → Meetings)
 
-1. **Add a meeting**: pick the group (Board, Education Committee, Finance Committee, or Other for events everyone sees), title, date, start and optional end time, location and optional Microsoft Teams link (must start with https://).
-2. Attach the **agenda, meeting package and minutes** from documents you've uploaded. You can add them later with **Edit**, for example the minutes after the meeting.
+1. Press **+ Add meeting** at the top of the Meetings page. The form opens in a pop-up window over the list (new in 2.15; **Edit** on a meeting opens the same pop-up filled in, and **Cancel**, the **×** or Esc closes it). Pick the group (Board, Education Committee, Finance Committee, or Other for events everyone sees), title, date, start and optional end time, location and optional Microsoft Teams link (must start with https://).
+2. Attach the **agenda, meeting package and minutes**: pick a document you've already uploaded, or use **or upload a new file** under each one to upload it right there (2.15). A file uploaded this way goes in the Agenda, Meeting package or Minutes section, for the meeting's group only, dated the day of the meeting. You can add them later with **Edit**, for example the minutes after the meeting. The list shows which documents each meeting has ("No agenda attached yet" otherwise).
 3. The meeting appears on the **Calendar**, on **Meetings** and, if it's the next one, in the **Next meeting** card on the dashboard, only for the people invited. Board Members also see Finance Committee meetings, matching their access.
 4. Members answer **Attending / Regrets / Tentative** in the portal, or **Accept / Maybe / Decline** from the invite email (see 9f). The counts show on this screen; click **Invites & replies** to see who said what. Unanswered meetings appear in each person's to-do list.
 5. **Who is invited** and **Send invites now** (new in 2.13) send each invited person an email invite with a calendar file. See section 9f.
@@ -262,7 +262,7 @@ Built from how BDACI's Board agendas and minutes are laid out (attendance, appro
 - Draft minutes show on their meeting as **Minutes (draft)**, with a *Draft* label, and at the top of **Governance → Previous Meeting Minutes** under *Draft minutes awaiting approval*. They are **not** in the approved archive (Governance year list, or the committee pages' *Approved minutes archive*).
 - Minutes uploaded before 2.14 count as approved, so nothing changes for them.
 
-**Meeting record (Portal admin → Meetings → Meeting record).** Every Board and committee meeting has a **Meeting record** button on the Meetings list (and **Edit meeting record** when an admin opens the meeting on the Calendar). Shows on: **Calendar** and **Meetings** for everyone in that meeting's group, under the agenda and minutes buttons.
+**Meeting record (Portal admin → Meeting Records, its own page since 2.15; WordPress admin → BDACI Portal → Meeting Records).** The page lists meetings held and coming up, with attendance, motions, action items and minutes status; **Open record** opens one. On a record, **Record attendance**, **+ Add motion**, **+ Add action item** and each item's **Update** open a pop-up window; the page itself shows the lists and an attendance summary. Every Board and committee meeting also has a **Meeting record** button on the Meetings list (and **Edit meeting record** when an admin opens the meeting on the Calendar). Shows on: **Calendar** and **Meetings** for everyone in that meeting's group, under the agenda and minutes buttons.
 - **Attendance**: each invited person as Present, Regrets or Not recorded, filled in from their RSVP until you save; plus free-text **Staff** and **Guests** (e.g. "Al C., 6:45–8 pm").
 - **Motions & decisions**: the motion, moved by, seconded by (leave empty when none is needed, e.g. to adjourn), result (Carried, Defeated, Tabled, Withdrawn). If the motion approves earlier minutes, pick that meeting: when it is **Carried**, those minutes become **Approved** ("Approved at the meeting of …") and move into the archive. Removing that motion puts them back to draft. **Mark as approved** on the record does the same by hand.
 - **Action items and workplan tasks**: task, who (pick a portal member to put it on their **Home** to-do list, or type any name such as "Treasurer"), when (free text: "Sept/Oct", "TBD"). Open items are **carried forward** to every later meeting of the same group under **Business arising**, where you add an update ("Date set for Nov 15") and change the status (Open, In progress, Deferred, Done). Updates keep the meeting date. Done removes the item from later meetings and from **Meetings → Open action items**.
@@ -275,6 +275,15 @@ Built from how BDACI's Board agendas and minutes are laid out (attendance, appro
 **Activity Log.** Under Meetings: *Attendance recorded*, *Motion recorded*, *Action item added*, *Action item updated*, *Minutes approved*, *Minutes marked as draft*, *Asked to pull a consent agenda item*, *Conflict of interest declared*.
 
 **Test data.** *Add sample data* now also fills a record on the past Board meeting (draft minutes, attendance, two motions, two action items) and one consent pull on the next meeting. QA Testing has a new group, REC-01 to REC-10.
+
+## 9h. New in 2.15: Meetings and Meeting Records on their own pages, with pop-up forms
+
+- **Where:** Portal admin side menu → **Meetings** and **Meeting Records** (new, right under Meetings). The same two pages are in WordPress admin → **BDACI Portal → Meetings** and **BDACI Portal → Meeting Records**.
+- **Meetings** is now a list: Upcoming and Past, each with Edit, Invites & replies, Meeting record, Cancel meeting and Delete. **+ Add meeting** opens the meeting form in a pop-up (group, date and time, place, Teams link, agenda / package / minutes with **or upload a new file**, notes, who is invited, Send invites now). If something is wrong (for example an http:// Teams link), the pop-up opens again with the message.
+- **Meeting Records** lists each Board and committee meeting with what has been recorded. On a record, every form is a pop-up: **Record attendance**, **+ Add motion**, **+ Add action item**, **Update** on an action item. **Edit meeting, agenda & minutes** goes back to the meeting's pop-up.
+- Old links (…?manage=meetings&record=ID, for example in emails sent before 2.15) still open the record.
+- On a phone the pop-up fills the screen, with the Save and Cancel buttons always at the bottom.
+- QA Testing: MEET-06 to MEET-08.
 
 ## 10. Microsoft 365 sign-in (Azure / Microsoft Entra)
 
