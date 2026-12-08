@@ -9,11 +9,14 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$bdaci_color = $settings['brand_color'] && '#1d3f72' !== strtolower( $settings['brand_color'] ) ? $settings['brand_color'] : '#0077a8';
+$bdaci_color = $settings['brand_color'] && '#1d3f72' !== strtolower( $settings['brand_color'] ) ? $settings['brand_color'] : '#0b5ea8';
 $bdaci_logo  = $settings['logo_url'] ? $settings['logo_url'] : BDACI_PA_URL . 'assets/logo-full.png';
 $bdaci_photo = $settings['signin_image'] ?? '';
 $bdaci_quote = $settings['signin_quote'] ?? '';
 $bdaci_blurb = $settings['signin_blurb'] ?? '';
+$bdaci_art   = $bdaci_photo ? $bdaci_photo : BDACI_PA_URL . 'assets/signin-scene.svg?ver=' . BDACI_PA_VERSION;
+// The logo already names BDACI, so the small line above the heading drops a leading "BDACI ".
+$bdaci_eyebrow = preg_replace( '/^BDACI\s+/i', '', (string) $settings['portal_name'] );
 ?><!DOCTYPE html>
 <html <?php language_attributes(); ?>>
 <head>
@@ -33,11 +36,9 @@ $bdaci_blurb = $settings['signin_blurb'] ?? '';
 	<div class="bdaci-previewbar" role="status"><?php esc_html_e( 'Preview: you are signed in, so this is how the sign-in page looks to everyone else. The buttons are switched off here.', 'bdaci-portal-access' ); ?> <a href="<?php echo esc_url( $view['redirect'] ); ?>"><?php esc_html_e( 'Back to the portal', 'bdaci-portal-access' ); ?></a></div>
 <?php endif; ?>
 <div class="bdaci-split<?php echo ! empty( $view['preview'] ) ? ' is-preview' : ''; ?>">
-<aside class="bdaci-art"<?php echo $bdaci_photo ? ' style="--bdaci-photo:url(\'' . esc_url( $bdaci_photo ) . '\')"' : ''; ?>>
-	<div class="bdaci-badge"><img src="<?php echo esc_url( BDACI_PA_URL . 'assets/logo-badge.png' ); ?>" alt="<?php esc_attr_e( 'Celebrating 70 years of community involvement', 'bdaci-portal-access' ); ?>"></div>
-	<?php if ( ! $bdaci_photo ) : ?>
-		<img class="bdaci-illustration" src="<?php echo esc_url( BDACI_PA_URL . 'assets/signin-art.svg?ver=' . BDACI_PA_VERSION ); ?>" alt="">
-	<?php endif; ?>
+<aside class="bdaci-art">
+	<img class="bdaci-photo" src="<?php echo esc_url( $bdaci_art ); ?>" alt="">
+	<div class="bdaci-badge"><img src="<?php echo esc_url( BDACI_PA_URL . 'assets/logo-badge.png' ); ?>" alt="<?php esc_attr_e( 'Celebrating 70 years of community inclusion', 'bdaci-portal-access' ); ?>"></div>
 	<div class="bdaci-art-text">
 		<?php if ( $bdaci_quote ) : ?>
 			<blockquote><?php echo nl2br( esc_html( $bdaci_quote ) ); ?></blockquote>
@@ -50,9 +51,9 @@ $bdaci_blurb = $settings['signin_blurb'] ?? '';
 <main class="bdaci-card" role="main">
 	<header class="bdaci-head">
 		<img class="bdaci-logo" src="<?php echo esc_url( $bdaci_logo ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
-		<p class="bdaci-eyebrow"><?php echo esc_html( $settings['portal_name'] ); ?></p>
-		<h1><?php echo 'code' === $view['step'] ? esc_html__( 'Check your email', 'bdaci-portal-access' ) : esc_html__( 'Welcome. Please sign in.', 'bdaci-portal-access' ); ?></h1>
-		<?php if ( 'password' === $view['step'] && $settings['welcome_text'] && 0 !== strpos( $settings['welcome_text'], 'Welcome. Please sign in' ) ) : ?>
+		<p class="bdaci-eyebrow"><?php echo esc_html( $bdaci_eyebrow ); ?></p>
+		<h1><?php echo 'code' === $view['step'] ? esc_html__( 'Check your email.', 'bdaci-portal-access' ) : esc_html__( 'Welcome back.', 'bdaci-portal-access' ); ?></h1>
+		<?php if ( 'password' === $view['step'] && $settings['welcome_text'] ) : ?>
 			<p class="bdaci-welcome"><?php echo esc_html( $settings['welcome_text'] ); ?></p>
 		<?php endif; ?>
 	</header>
@@ -84,7 +85,26 @@ $bdaci_blurb = $settings['signin_blurb'] ?? '';
 			· <a href="<?php echo esc_url( BDACI_PA_Login::url( array( 'restart' => '1' ) ) ); ?>"><?php esc_html_e( 'Start over', 'bdaci-portal-access' ); ?></a>
 		</form>
 	<?php else : ?>
+		<form method="post" action="<?php echo esc_url( BDACI_PA_Login::url() ); ?>" class="bdaci-form">
+			<label for="bdaci-email"><?php esc_html_e( 'Email', 'bdaci-portal-access' ); ?></label>
+			<input id="bdaci-email" name="log" type="text" inputmode="email" autocomplete="username" value="<?php echo esc_attr( $view['email'] ); ?>" required autofocus>
+			<label for="bdaci-password"><?php esc_html_e( 'Password', 'bdaci-portal-access' ); ?></label>
+			<div class="bdaci-pw">
+				<input id="bdaci-password" name="pwd" type="password" autocomplete="current-password" required>
+				<button type="button" class="bdaci-eye" aria-controls="bdaci-password" aria-pressed="false" aria-label="<?php esc_attr_e( 'Show password', 'bdaci-portal-access' ); ?>" data-show="<?php esc_attr_e( 'Show password', 'bdaci-portal-access' ); ?>" data-hide="<?php esc_attr_e( 'Hide password', 'bdaci-portal-access' ); ?>" hidden>
+					<svg class="eye-off" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+					<svg class="eye-on" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+				</button>
+			</div>
+			<label class="bdaci-check"><input type="checkbox" name="rememberme" value="1"> <?php esc_html_e( 'Keep me signed in on this device', 'bdaci-portal-access' ); ?></label>
+			<?php wp_nonce_field( 'bdaci_pa_password', '_bdaci_nonce' ); ?>
+			<input type="hidden" name="bdaci_step" value="password">
+			<input type="hidden" name="redirect_to" value="<?php echo esc_attr( $view['redirect'] ); ?>">
+			<button type="submit" class="bdaci-btn bdaci-btn-primary"><?php esc_html_e( 'Sign in', 'bdaci-portal-access' ); ?></button>
+		</form>
+		<p class="bdaci-links"><a href="<?php echo esc_url( wp_lostpassword_url() ); ?>"><?php esc_html_e( 'Forgot your password?', 'bdaci-portal-access' ); ?></a></p>
 		<?php if ( $providers ) : ?>
+			<div class="bdaci-divider"><span><?php esc_html_e( 'or sign in with your work account', 'bdaci-portal-access' ); ?></span></div>
 			<div class="bdaci-sso">
 				<?php foreach ( $providers as $bdaci_key => $bdaci_label ) : ?>
 					<a class="bdaci-btn bdaci-btn-sso bdaci-<?php echo esc_attr( $bdaci_key ); ?>" href="<?php echo esc_url( BDACI_PA_Login::url( array( 'sso' => $bdaci_key, 'redirect_to' => $view['redirect'] ) ) ); ?>">
@@ -97,30 +117,33 @@ $bdaci_blurb = $settings['signin_blurb'] ?? '';
 					</a>
 				<?php endforeach; ?>
 			</div>
-			<div class="bdaci-divider"><span><?php esc_html_e( 'or use your email and password', 'bdaci-portal-access' ); ?></span></div>
 		<?php endif; ?>
 
-		<form method="post" action="<?php echo esc_url( BDACI_PA_Login::url() ); ?>" class="bdaci-form">
-			<label for="bdaci-email"><?php esc_html_e( 'Email', 'bdaci-portal-access' ); ?></label>
-			<input id="bdaci-email" name="log" type="text" autocomplete="username" value="<?php echo esc_attr( $view['email'] ); ?>" required <?php echo $providers ? '' : 'autofocus'; ?>>
-			<label for="bdaci-password"><?php esc_html_e( 'Password', 'bdaci-portal-access' ); ?></label>
-			<input id="bdaci-password" name="pwd" type="password" autocomplete="current-password" required>
-			<label class="bdaci-check"><input type="checkbox" name="rememberme" value="1"> <?php esc_html_e( 'Keep me signed in on this device', 'bdaci-portal-access' ); ?></label>
-			<?php wp_nonce_field( 'bdaci_pa_password', '_bdaci_nonce' ); ?>
-			<input type="hidden" name="bdaci_step" value="password">
-			<input type="hidden" name="redirect_to" value="<?php echo esc_attr( $view['redirect'] ); ?>">
-			<button type="submit" class="bdaci-btn bdaci-btn-primary"><?php esc_html_e( 'Sign in', 'bdaci-portal-access' ); ?></button>
-		</form>
-		<p class="bdaci-links"><a href="<?php echo esc_url( wp_lostpassword_url() ); ?>"><?php esc_html_e( 'Forgot your password?', 'bdaci-portal-access' ); ?></a></p>
 	<?php endif; ?>
 
 	<footer class="bdaci-foot">
 		<?php if ( $settings['support_email'] ) : ?>
-			<p><?php esc_html_e( 'Only authorized board and committee members can sign in. Need access? Contact', 'bdaci-portal-access' ); ?> <a href="<?php echo esc_url( 'mailto:' . $settings['support_email'] ); ?>"><?php echo esc_html( $settings['support_email'] ); ?></a></p>
+			<p><?php esc_html_e( 'Only authorized board and committee members can sign in.', 'bdaci-portal-access' ); ?><br><?php esc_html_e( 'Need access? Contact', 'bdaci-portal-access' ); ?> <a href="<?php echo esc_url( 'mailto:' . $settings['support_email'] ); ?>"><?php echo esc_html( $settings['support_email'] ); ?></a>.</p>
+		<?php else : ?>
+			<p><?php esc_html_e( 'Only authorized board and committee members can sign in.', 'bdaci-portal-access' ); ?></p>
 		<?php endif; ?>
-		<p><a href="<?php echo esc_url( home_url( '/' ) ); ?>">&larr; <?php echo esc_html( sprintf( /* translators: %s: site name */ __( 'Back to %s', 'bdaci-portal-access' ), get_bloginfo( 'name' ) ) ); ?></a></p>
+		<p class="bdaci-back"><a href="<?php echo esc_url( home_url( '/' ) ); ?>"><svg aria-hidden="true" width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7H2M7 1L1 7l6 6"/></svg><?php echo esc_html( sprintf( /* translators: %s: site name */ __( 'Back to %s', 'bdaci-portal-access' ), get_bloginfo( 'name' ) ) ); ?></a></p>
 	</footer>
 </main>
 </div>
+<script>
+(function () {
+	var b = document.querySelector('.bdaci-eye'), i = document.getElementById('bdaci-password');
+	if (!b || !i) { return; }
+	b.hidden = false;
+	b.addEventListener('click', function () {
+		var show = i.type === 'password';
+		i.type = show ? 'text' : 'password';
+		b.setAttribute('aria-pressed', show ? 'true' : 'false');
+		b.setAttribute('aria-label', show ? b.getAttribute('data-hide') : b.getAttribute('data-show'));
+		i.focus();
+	});
+})();
+</script>
 </body>
 </html>

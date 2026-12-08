@@ -1,7 +1,7 @@
 === BDACI Portal Access ===
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 2.16.0
+Stable tag: 2.17.0
 License: GPLv2 or later
 
 Restricts the BDACI Board & Committee Governance Portal to authorized users.
@@ -26,6 +26,12 @@ Shortcodes:
 See SETUP-GUIDE.md for installation and Microsoft/Google setup.
 
 == Changelog ==
+
+= 2.17.0 =
+* New sign-in page design: a full-height picture on the left with a blue-to-green band carrying the headline ("We all have value. We all have dreams.") and the tagline ("Building inclusive communities, together."), the 70 Years badge in the corner, and on the right the BDACI logo, "Board & Committee Portal", "Welcome back.", Email, Password with a show/hide eye, "Keep me signed in on this device", Sign in, "Forgot your password?", the access note and "Back to BDACI".
+* The built-in picture is an illustration of people meeting around a table (no photos of real people). Swap it for any picture in Settings › Sign-in page › Sign-in picture.
+* Microsoft 365 and Google buttons now sit under "Forgot your password?" ("or sign in with your work account") when they are switched on. The emailed code step and "Remember this browser" are unchanged.
+* New default wording: Welcome text "Sign in to access your board and committee resources." and tagline "Building inclusive communities, together." Sites still on the old default wording switch to the new wording; wording an admin changed is kept.
 
 = 2.16.0 =
 * The portal now builds meeting agendas and minutes and makes the PDFs. Portal admin › Meeting Records › open a meeting › Agenda & minutes (also WordPress admin › BDACI Portal › Meeting Records).

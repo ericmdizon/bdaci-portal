@@ -23,11 +23,11 @@ class BDACI_PA_Settings {
 		return array(
 			'portal_root_page'        => 0,
 			'portal_name'             => 'BDACI Board & Committee Portal',
-			'welcome_text'            => 'Welcome. Please sign in to access board and committee materials.',
+			'welcome_text'            => 'Sign in to access your board and committee resources.',
 			'logo_url'                => '',
 			'signin_image'            => '',
 			'signin_quote'            => "We all have value.\nWe all have dreams.",
-			'signin_blurb'            => 'Brockville and District Association for Community Involvement. Board and committee materials, meetings and sign-offs in one secure place.',
+			'signin_blurb'            => 'Building inclusive communities, together.',
 			'brand_color'             => '#1d3f72',
 			'support_email'           => '',
 			'mfa_password'            => 1,
@@ -62,7 +62,26 @@ class BDACI_PA_Settings {
 	 */
 	public static function all() {
 		$saved = get_option( self::OPTION, array() );
-		return wp_parse_args( is_array( $saved ) ? $saved : array(), self::defaults() );
+		$saved = is_array( $saved ) ? $saved : array();
+		// 2.17: sites still on the old sign-in wording get the new wording; text an admin changed is kept.
+		foreach ( self::old_defaults() as $key => $old ) {
+			if ( isset( $saved[ $key ] ) && $old === $saved[ $key ] ) {
+				unset( $saved[ $key ] );
+			}
+		}
+		return wp_parse_args( $saved, self::defaults() );
+	}
+
+	/**
+	 * Default wording from earlier versions, replaced by the current defaults.
+	 *
+	 * @return array
+	 */
+	public static function old_defaults() {
+		return array(
+			'welcome_text' => 'Welcome. Please sign in to access board and committee materials.',
+			'signin_blurb' => 'Brockville and District Association for Community Involvement. Board and committee materials, meetings and sign-offs in one secure place.',
+		);
 	}
 
 	/**
