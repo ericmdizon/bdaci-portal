@@ -10,7 +10,7 @@
 | `client/Client-QA.md` | Running list of questions and answers with BDACI. |
 | `client/BDACI-Portal-Content-Checklist.xlsx` | Content collection workbook sent to BDACI. |
 | `requirements/Board-Portal-original-requirements.docx` | The original requirements document. |
-| `mockups/` | Screenshots and mockups by version (`v211-*` viewer and sign-off, `v2112-*` signature default, `v212-*` remembered browser, saved signature, Activity Log page, upload titles, `v213-*` meeting invite email, confirm page, Who is invited and Invites & replies, `v214-*` meeting record (attendance, motions, action items, before-the-meeting box, admin record screen), `v215-*` Meetings and Meeting Records pages with pop-up forms, `v216-*` Agenda & minutes panel, pop-ups and the generated agenda/minutes PDF pages; desktop and phone). |
+| `mockups/` | Screenshots and mockups by version (`v211-*` viewer and sign-off, `v2112-*` signature default, `v212-*` remembered browser, saved signature, Activity Log page, upload titles, `v213-*` meeting invite email, confirm page, Who is invited and Invites & replies, `v214-*` meeting record (attendance, motions, action items, before-the-meeting box, admin record screen), `v215-*` Meetings and Meeting Records pages with pop-up forms, `v216-*` Agenda & minutes panel, pop-ups and the generated agenda/minutes PDF pages, `v217-*` the redesigned sign-in page; desktop and phone). |
 
 ## Handoff
 

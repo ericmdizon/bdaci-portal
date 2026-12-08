@@ -56,7 +56,7 @@ Everything they do there is the same as doing it under **BDACI Portal** in WordP
 | Access requests | When on, someone who signs in with Microsoft/Google but isn't on the list becomes a "Pending" request that you can approve. |
 | Send requests to | Who is emailed about new requests. |
 | Portal name, welcome text, logo URL, brand color, help email | Branding for the sign-in page. Upload the logo in Media and paste its URL. |
-| Sign-in picture, headline, tagline | The left side of the sign-in page. It shows a built-in illustration of a board meeting by default. To use a photo instead, upload it in Media and paste its URL; it is tinted blue-green so the text stays readable. **Preview the sign-in page** shows it while you are signed in. |
+| Sign-in picture, headline, tagline | The left side of the sign-in page. It shows a built-in illustration of people meeting around a table by default. To use a picture instead, upload it in Media and paste its URL; it fills the panel and a blue-to-green band at the bottom keeps the headline readable. **Preview the sign-in page** shows it while you are signed in. |
 | Email + password sign-in | Keep "require a 6-digit code" **on**. |
 | Remember a browser for (days) | **30** by default. After the emailed code, people can tick **Remember this browser** and are not asked for a code in that browser again for this many days (up to 90). **0** asks every time. See section 9e. |
 | Minimum password length | 12 by default. Passwords also need 3 of: lowercase, uppercase, numbers, symbols. |
@@ -296,6 +296,14 @@ Built from how BDACI's Board agendas and minutes are laid out (attendance, appro
 - Layout: US Letter, BDACI logo, "Board Meeting DRAFT AGENDA" with the date, start time and place, boxed table (ITEM, PRESENTED BY, INFO / DISCUSSION / DECISION; minutes: ITEM, MINUTES), attendance box on minutes, action items table, page numbers.
 - Needs the PHP zip extension for Word files (on almost every host). Database version 9 adds the agenda to meetings; nothing to do, it upgrades by itself.
 - QA Testing: REC-11 to REC-16.
+
+## 9j. New in 2.17: the new sign-in page design
+
+- **Where:** https://bdaci.com/portal-login/ (signed-in admins: **/portal-login/?preview=1**, or **Preview the sign-in page** in WordPress admin → **BDACI Portal → Settings → Sign-in page**).
+- **Left:** a full-height picture with the 70 Years badge in the corner and a blue-to-green band at the bottom with the **Sign-in headline** ("We all have value. We all have dreams.") and the **Sign-in tagline** ("Building inclusive communities, together."). The built-in picture is an illustration (no photos of real people). To use another picture, paste its Media Library URL in **Sign-in picture**.
+- **Right:** the BDACI logo, "Board & Committee Portal" (the **Portal name** without "BDACI"), **Welcome back.**, the **Welcome text** ("Sign in to access your board and committee resources."), Email, Password with an eye button to show or hide it, Keep me signed in on this device, Sign in, Forgot your password?, then the **Microsoft 365** and **Google** buttons (only when switched on), the access note and **← Back to BDACI** (the site name).
+- **Help email:** the line "Need access? Contact office@bdaci.com." appears only when **Help contact email** is filled in. Set it to office@bdaci.com.
+- Sites still on the old default wording get the new wording automatically; wording you changed yourself is kept. The emailed code step and Remember this browser work as before.
 
 ## 10. Microsoft 365 sign-in (Azure / Microsoft Entra)
 
