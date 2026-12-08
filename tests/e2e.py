@@ -472,7 +472,12 @@ check('live "where this file will appear" panel', 'id="bdaci-shows"' in r.text a
 r=s4.get(B+'/wp-admin/admin.php?page=bdaci-portal-docs'); check('wp-admin uploader has grouped picker and panel', 'secgroup' in r.text and 'id="bdaci-shows"' in r.text)
 
 # ======================= v2.5 sign-in page layout =======================
-r=requests.get(B+'/portal-login/'); check('sign-in page has brand panel with illustration', 'bdaci-art' in r.text and 'signin-art.svg' in r.text and 'We all have value.' in r.text)
+r=requests.get(B+'/portal-login/'); check('sign-in page has brand panel with illustration', 'bdaci-art' in r.text and 'signin-scene.svg' in r.text and 'We all have value.' in r.text)
+# v2.17 sign-in redesign
+check('2.17 sign-in heading and wording', 'Welcome back.' in r.text and 'class="bdaci-welcome"' in r.text and 'Building inclusive communities, together.' in r.text and '>Board &amp; Committee Portal<' in r.text)
+check('2.17 password show/hide button', 'class="bdaci-eye"' in r.text and 'aria-controls="bdaci-password"' in r.text)
+check('2.17 SSO buttons below the password form', r.text.index('Forgot your password?') < r.text.index('Sign in with Microsoft 365') and 'or sign in with your work account' in r.text)
+check('2.17 access note and back link', 'Only authorized board and committee members can sign in.' in r.text and 'bdaci-back' in r.text)
 check('sign-in page uses bundled logo when none set', 'logo-full.png' in r.text or 'bdaci-logo' in r.text)
 r=s4.get(B+'/portal-login/?preview=1', allow_redirects=False); check('admin can preview sign-in page while signed in', r.status_code==200 and 'bdaci-previewbar' in r.text)
 r=sb.get(B+'/portal-login/?preview=1', allow_redirects=False); check('non-admin preview request still redirects', r.status_code in (301,302))

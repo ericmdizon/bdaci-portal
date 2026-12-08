@@ -33,4 +33,4 @@ publishes release `vX.Y.Z`; sites pick it up at their next check.
 
 ## Current version
 
-2.16.0. See `plugin/bdaci-portal-access/readme.txt` for the full changelog.
+2.17.0. See `plugin/bdaci-portal-access/readme.txt` for the full changelog.

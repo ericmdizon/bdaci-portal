@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1000" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration: people talking around a table in a bright community room">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f1ee"/><stop offset="1" stop-color="#dbe6e2"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7fbf6"/><stop offset=".6" stop-color="#d9ecd3"/><stop offset="1" stop-color="#b9dcc0"/></linearGradient>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3ede4"/><stop offset="1" stop-color="#d9cfc1"/></linearGradient>
+    <radialGradient id="sun" cx=".35" cy=".25" r=".7"><stop offset="0" stop-color="#fffbe9" stop-opacity=".9"/><stop offset="1" stop-color="#fffbe9" stop-opacity="0"/></radialGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="blur2" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.2"/></filter>
+  </defs>
+
+  <!-- room -->
+  <rect width="900" height="1000" fill="url(#wall)"/>
+  <!-- big window, softly out of focus -->
+  <g filter="url(#blur2)">
+    <rect x="150" y="0" width="560" height="560" fill="url(#sky)"/>
+    <g fill="#9cc79a" opacity=".55">
+      <circle cx="230" cy="420" r="90"/><circle cx="360" cy="460" r="110"/><circle cx="520" cy="430" r="95"/><circle cx="650" cy="470" r="100"/>
+    </g>
+    <g stroke="#c9d6d2" stroke-width="16" fill="none">
+      <rect x="150" y="0" width="560" height="560"/>
+      <line x1="337" y1="0" x2="337" y2="560"/><line x1="523" y1="0" x2="523" y2="560"/>
+      <line x1="150" y1="280" x2="710" y2="280"/>
+    </g>
+  </g>
+  <rect width="900" height="1000" fill="url(#sun)"/>
+  <!-- notice board on the right -->
+  <g filter="url(#blur2)">
+    <rect x="740" y="60" width="160" height="300" rx="6" fill="#c9b79c"/>
+    <rect x="756" y="84" width="56" height="70" fill="#fff"/><rect x="826" y="96" width="60" height="48" fill="#bfe3f2"/>
+    <rect x="760" y="176" width="70" height="56" fill="#fff6c9"/><rect x="842" y="166" width="46" height="74" fill="#fff"/>
+    <rect x="770" y="256" width="110" height="80" fill="#fff"/><path d="M786 312c20-30 40 8 58-20s22 6 28 0" stroke="#7ac143" stroke-width="5" fill="none"/>
+  </g>
+  <!-- plants on the window sill -->
+  <g filter="url(#blur2)">
+    <rect x="40" y="560" width="820" height="18" fill="#cfd9d5"/>
+    <g fill="#4f9a4a"><ellipse cx="80" cy="470" rx="34" ry="70" transform="rotate(-20 80 470)"/><ellipse cx="120" cy="450" rx="30" ry="80" transform="rotate(14 120 450)"/><ellipse cx="96" cy="420" rx="22" ry="70"/></g>
+    <rect x="66" y="520" width="70" height="44" rx="6" fill="#e8e1d6"/>
+    <g fill="#5fae55"><ellipse cx="610" cy="480" rx="26" ry="60" transform="rotate(-25 610 480)"/><ellipse cx="640" cy="470" rx="24" ry="66" transform="rotate(18 640 470)"/></g>
+    <rect x="596" y="520" width="62" height="44" rx="6" fill="#fff"/>
+  </g>
+
+  <!-- people (faceless, generic) behind the table -->
+  <!-- person 1, far left, partly cut -->
+  <g>
+    <path d="M-40 760c0-110 60-170 140-170s150 60 150 170v240H-40z" fill="#b5523f"/>
+    <path d="M-40 760c0-110 60-170 140-170" stroke="#8e3c2e" stroke-width="10" fill="none" opacity=".4"/>
+    <rect x="74" y="560" width="44" height="60" rx="14" fill="#d9a282"/>
+    <ellipse cx="98" cy="500" rx="66" ry="78" fill="#e8b596"/>
+    <path d="M36 486c0-60 30-92 66-92s64 28 64 74c-20-26-60-34-130 18z" fill="#c8c4be"/>
+  </g>
+  <!-- person 2 -->
+  <g>
+    <path d="M150 720c0-96 52-150 120-150s124 54 124 150v280H150z" fill="#26364a"/>
+    <path d="M226 590l44 60 44-60" fill="#f2e4d8"/>
+    <rect x="252" y="530" width="44" height="60" rx="14" fill="#e0b092"/>
+    <ellipse cx="272" cy="480" rx="56" ry="66" fill="#f0c4a6"/>
+    <path d="M210 470c-6-64 30-96 66-96 40 0 70 34 60 98-12-38-34-56-62-58-22 18-44 40-64 56z" fill="#8a5a33"/>
+    <path d="M214 476c-10 40 -6 90 10 120" stroke="#8a5a33" stroke-width="22" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- person 3, centre, gesturing -->
+  <g>
+    <path d="M360 700c0-104 56-160 130-160s130 56 130 160v300H360z" fill="#2c4f86"/>
+    <path d="M440 560v80M540 560v80" stroke="#22406e" stroke-width="10"/>
+    <path d="M462 548c0 26 56 26 56 0" fill="#7b8b97"/>
+    <rect x="470" y="500" width="44" height="60" rx="14" fill="#e3b89b"/>
+    <ellipse cx="490" cy="450" rx="62" ry="70" fill="#f3c9ad"/>
+    <path d="M426 438c0-56 30-86 66-86s66 28 62 84c-22-30-72-34-128 2z" fill="#6e4a2c"/>
+  </g>
+  <!-- person 4, cap -->
+  <g>
+    <path d="M610 720c0-90 50-140 112-140s112 50 112 140v280H610z" fill="#55606b"/>
+    <path d="M610 720c0-90 50-140 112-140s112 50 112 140" fill="none" stroke="#3a434c" stroke-width="10"/>
+    <path d="M636 700h172M636 760h172M636 820h172M690 600v400M760 600v400" stroke="#6d7a86" stroke-width="10" opacity=".6"/>
+    <rect x="704" y="520" width="44" height="60" rx="14" fill="#cf9574"/>
+    <ellipse cx="724" cy="470" rx="54" ry="64" fill="#e3a987"/>
+    <path d="M684 508c10 40 70 44 82 0z" fill="#6b4a33"/>
+    <path d="M668 446c0-44 26-74 58-74s56 26 56 70z" fill="#1f2a33"/>
+    <path d="M660 444h98c8 0 8 12 0 12h-98z" fill="#1f2a33"/>
+  </g>
+  <!-- person 5, right, back to camera, partly cut -->
+  <g>
+    <path d="M760 820c0-110 50-170 120-170s110 60 110 170v180H760z" fill="#4e8a57"/>
+    <rect x="846" y="620" width="44" height="60" rx="14" fill="#a67a5a"/>
+    <ellipse cx="872" cy="560" rx="70" ry="80" fill="#b98a68"/>
+    <path d="M800 560c-6-70 34-110 78-110 50 0 84 40 80 110-30-30-110-40-158 0z" fill="#9b6a42"/>
+    <path d="M806 560c-4 50 10 100 40 130" stroke="#9b6a42" stroke-width="30" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- table -->
+  <path d="M-20 780 L920 740 L920 1000 L-20 1000z" fill="url(#table)"/>
+  <path d="M-20 780 L920 740" stroke="#fff" stroke-width="6" opacity=".7"/>
+  <!-- papers, notebooks, mugs -->
+  <g>
+    <path d="M110 830l150-14 14 70-152 16z" fill="#fff"/>
+    <path d="M128 848l112-10M132 866l120-11M136 884l90-8" stroke="#c7d3dc" stroke-width="5"/>
+    <path d="M300 820l120-10 6 58-122 10z" fill="#fff6c9"/>
+    <path d="M470 806l160-12 10 74-162 14z" fill="#fff"/>
+    <path d="M488 826l120-9M492 846l128-10M496 866l70-6" stroke="#c7d3dc" stroke-width="5"/>
+    <path d="M226 842l60 52" stroke="#2c4f86" stroke-width="8" stroke-linecap="round"/>
+    <!-- mug -->
+    <rect x="410" y="860" width="62" height="74" rx="10" fill="#fdfdfd"/>
+    <ellipse cx="441" cy="862" rx="31" ry="8" fill="#e8e8e8"/>
+    <path d="M472 878c22 0 22 38 0 38" stroke="#fdfdfd" stroke-width="9" fill="none"/>
+    <!-- plant pot -->
+    <path d="M640 840h80l-10 70h-60z" fill="#b8c2c8"/>
+    <g fill="#5fae55"><ellipse cx="664" cy="812" rx="14" ry="34" transform="rotate(-24 664 812)"/><ellipse cx="682" cy="804" rx="14" ry="40"/><ellipse cx="702" cy="812" rx="14" ry="34" transform="rotate(24 702 812)"/></g>
+    <!-- water bottle -->
+    <rect x="740" y="780" width="40" height="130" rx="12" fill="#3f8fcf"/>
+    <rect x="746" y="762" width="28" height="22" rx="5" fill="#9aa6ad"/>
+  </g>
+  <!-- soft depth of field on the near edge -->
+  <rect y="930" width="900" height="70" fill="#d9cfc1" opacity=".5" filter="url(#soft)"/>
+</svg>
