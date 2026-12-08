@@ -14,7 +14,7 @@ $bdaci_logo  = $settings['logo_url'] ? $settings['logo_url'] : BDACI_PA_URL . 'a
 $bdaci_photo = $settings['signin_image'] ?? '';
 $bdaci_quote = $settings['signin_quote'] ?? '';
 $bdaci_blurb = $settings['signin_blurb'] ?? '';
-$bdaci_art   = $bdaci_photo ? $bdaci_photo : BDACI_PA_URL . 'assets/signin-scene.svg?ver=' . BDACI_PA_VERSION;
+$bdaci_art   = $bdaci_photo ? $bdaci_photo : BDACI_PA_URL . 'assets/signin-photo.jpg?ver=' . BDACI_PA_VERSION;
 // The logo already names BDACI, so the small line above the heading drops a leading "BDACI ".
 $bdaci_eyebrow = preg_replace( '/^BDACI\s+/i', '', (string) $settings['portal_name'] );
 ?><!DOCTYPE html>

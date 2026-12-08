@@ -887,7 +887,7 @@ class BDACI_PA_Admin {
 					$field( 'portal_name', __( 'Portal name', 'bdaci-portal-access' ) );
 					$field( 'welcome_text', __( 'Welcome text', 'bdaci-portal-access' ), 'textarea', __( 'Shown under the "Welcome back." heading.', 'bdaci-portal-access' ) );
 					$field( 'logo_url', __( 'Logo URL', 'bdaci-portal-access' ), 'url', __( 'Paste the URL of the BDACI logo from the Media Library.', 'bdaci-portal-access' ) );
-					$field( 'signin_image', __( 'Sign-in picture', 'bdaci-portal-access' ), 'url', __( 'Optional. Paste the URL of a picture from the Media Library to fill the left side of the sign-in page. A blue-to-green band is laid over the bottom so the headline stays readable. Leave blank to use the built-in illustration (no photos of real people).', 'bdaci-portal-access' ) );
+					$field( 'signin_image', __( 'Sign-in picture', 'bdaci-portal-access' ), 'url', __( 'Optional. Paste the URL of a picture from the Media Library to fill the left side of the sign-in page. A blue-to-green band is laid over the bottom so the headline stays readable. Leave blank to use the built-in photo of a group meeting around a table.', 'bdaci-portal-access' ) );
 					$field( 'signin_quote', __( 'Sign-in headline', 'bdaci-portal-access' ), 'textarea', __( 'Large white words over the picture. One line per row.', 'bdaci-portal-access' ) );
 					$field( 'signin_blurb', __( 'Sign-in tagline', 'bdaci-portal-access' ), 'textarea', __( 'Smaller line under the headline.', 'bdaci-portal-access' ) );
 					echo '<tr><th></th><td><a class="button" target="_blank" href="' . esc_url( BDACI_PA_Login::url( array( 'preview' => '1' ) ) ) . '">' . esc_html__( 'Preview the sign-in page', 'bdaci-portal-access' ) . '</a></td></tr>';

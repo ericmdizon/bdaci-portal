@@ -1,7 +1,7 @@
 === BDACI Portal Access ===
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 2.17.0
+Stable tag: 2.17.1
 License: GPLv2 or later
 
 Restricts the BDACI Board & Committee Governance Portal to authorized users.
@@ -26,6 +26,9 @@ Shortcodes:
 See SETUP-GUIDE.md for installation and Microsoft/Google setup.
 
 == Changelog ==
+
+= 2.17.1 =
+* The sign-in page's built-in picture is now the photo from Eric's design (a group meeting around a table), in place of the illustration. A picture set in Settings › Sign-in picture still takes its place.
 
 = 2.17.0 =
 * New sign-in page design: a full-height picture on the left with a blue-to-green band carrying the headline ("We all have value. We all have dreams.") and the tagline ("Building inclusive communities, together."), the 70 Years badge in the corner, and on the right the BDACI logo, "Board & Committee Portal", "Welcome back.", Email, Password with a show/hide eye, "Keep me signed in on this device", Sign in, "Forgot your password?", the access note and "Back to BDACI".
