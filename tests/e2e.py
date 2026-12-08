@@ -472,7 +472,7 @@ check('live "where this file will appear" panel', 'id="bdaci-shows"' in r.text a
 r=s4.get(B+'/wp-admin/admin.php?page=bdaci-portal-docs'); check('wp-admin uploader has grouped picker and panel', 'secgroup' in r.text and 'id="bdaci-shows"' in r.text)
 
 # ======================= v2.5 sign-in page layout =======================
-r=requests.get(B+'/portal-login/'); check('sign-in page has brand panel with illustration', 'bdaci-art' in r.text and 'signin-scene.svg' in r.text and 'We all have value.' in r.text)
+r=requests.get(B+'/portal-login/'); check('sign-in page has brand panel with illustration', 'bdaci-art' in r.text and 'signin-photo.jpg' in r.text and 'We all have value.' in r.text)
 # v2.17 sign-in redesign
 check('2.17 sign-in heading and wording', 'Welcome back.' in r.text and 'class="bdaci-welcome"' in r.text and 'Building inclusive communities, together.' in r.text and '>Board &amp; Committee Portal<' in r.text)
 check('2.17 password show/hide button', 'class="bdaci-eye"' in r.text and 'aria-controls="bdaci-password"' in r.text)
